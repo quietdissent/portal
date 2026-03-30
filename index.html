@@ -1,0 +1,1568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiet Dissent — Client Portal</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,400;1,9..144,500&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --charcoal:#2A2D2E;--charcoal-light:#3A3D3E;--charcoal-dark:#1E2021;
+  --sage:#7A9E7E;--sage-light:#E8F0E9;--sage-dark:#5A7E5E;--sage-muted:#A8C4AB;
+  --cream:#FAFAF7;--cream-dark:#F0F0EC;
+  --gold:#C4A265;--gold-light:#F5EDDC;--gold-dark:#A8863F;
+  --red:#C45B5B;--red-light:#FDE8E8;--red-dark:#8B3A3A;
+  --blue:#5B8EC4;--blue-light:#E8F0FD;
+  --text:#2A2D2E;--text-sec:#5A5D5E;--text-muted:#8A8D8E;
+  --border:#E2E2DD;--border-dark:#C8C8C3;
+  --white:#FFFFFF;
+  --sidebar-w:272px;
+  --fd:'Fraunces',serif;--fb:'DM Sans',sans-serif;--fm:'DM Mono',monospace;
+}
+html{scroll-behavior:smooth}
+body{font-family:var(--fb);background:var(--cream);color:var(--text);font-size:15px;line-height:1.65;-webkit-font-smoothing:antialiased}
+
+/* ═══ LAYOUT ═══ */
+.app{display:flex;min-height:100vh}
+.sidebar{width:var(--sidebar-w);background:var(--charcoal);color:#fff;position:fixed;top:0;left:0;height:100vh;overflow-y:auto;z-index:100;display:flex;flex-direction:column;transition:transform .3s ease}
+.main{margin-left:var(--sidebar-w);flex:1;min-height:100vh}
+.view{display:none;max-width:920px;margin:0 auto;padding:48px 48px 100px}
+.view.active{display:block}
+
+/* ═══ SIDEBAR ═══ */
+.sb-brand{padding:24px 20px 16px;border-bottom:1px solid rgba(255,255,255,.08)}
+.sb-wordmark{font-family:var(--fd);font-size:20px;font-weight:400;color:#fff;letter-spacing:-.3px}
+.sb-wordmark em{font-style:italic;color:var(--sage-muted)}
+.sb-tag{font-family:var(--fm);font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.35);margin-top:4px;display:block}
+.sb-client{padding:14px 20px;background:rgba(255,255,255,.03);border-bottom:1px solid rgba(255,255,255,.06)}
+.sb-client-name{font-family:var(--fd);font-size:14px;color:var(--gold);font-weight:400}
+.sb-client-meta{font-size:11px;color:rgba(255,255,255,.4);margin-top:2px}
+.sb-nav{flex:1;overflow-y:auto;padding:8px 0}
+.sb-section{padding:14px 20px 6px;font-family:var(--fm);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.28);font-weight:500}
+.sb-item{display:flex;align-items:center;gap:9px;padding:8px 12px;margin:0 8px 2px;border-radius:6px;cursor:pointer;transition:all .15s;font-size:12.5px;color:rgba(255,255,255,.55);border:1px solid transparent}
+.sb-item:hover{background:rgba(255,255,255,.06);color:#fff}
+.sb-item.active{background:rgba(122,158,126,.18);border-color:rgba(122,158,126,.3);color:#fff;font-weight:500}
+.sb-num{font-family:var(--fm);font-size:9px;color:rgba(255,255,255,.3);width:16px;flex-shrink:0}
+.sb-item.active .sb-num{color:rgba(255,255,255,.6)}
+.sb-badge{font-size:8px;letter-spacing:.06em;text-transform:uppercase;padding:2px 6px;border-radius:3px;font-weight:600;margin-left:auto;flex-shrink:0}
+.badge-c{background:rgba(122,158,126,.25);color:var(--sage-muted)}
+.badge-i{background:rgba(196,91,91,.2);color:#e8a099}
+.badge-s{background:rgba(196,162,101,.25);color:var(--gold)}
+.sb-footer{padding:14px 20px;border-top:1px solid rgba(255,255,255,.06);font-family:var(--fm);font-size:9px;color:rgba(255,255,255,.2);text-align:center;letter-spacing:.04em;line-height:1.6}
+
+/* ═══ MOBILE ═══ */
+.mob-header{display:none;position:fixed;top:0;left:0;right:0;background:var(--charcoal);z-index:200;padding:12px 16px;align-items:center;justify-content:space-between}
+.mob-wm{font-family:var(--fd);font-size:17px;color:#fff}.mob-wm em{font-style:italic;color:var(--sage-muted)}
+.hamburger{background:none;border:none;color:#fff;font-size:22px;cursor:pointer;padding:4px 8px}
+.mob-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:99}
+@media(max-width:860px){
+  .sidebar{transform:translateX(-100%);box-shadow:4px 0 30px rgba(0,0,0,.4)}
+  .sidebar.open{transform:translateX(0)}
+  .main{margin-left:0}
+  .mob-header{display:flex}
+  .mob-overlay.active{display:block}
+  .view{padding:80px 20px 60px}
+}
+
+/* ═══ SHARED COMPONENTS ═══ */
+.back-link{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--sage);cursor:pointer;margin-bottom:24px;font-weight:500;transition:color .15s;font-family:var(--fm);letter-spacing:.04em;text-transform:uppercase}
+.back-link:hover{color:var(--sage-dark)}
+.back-link::before{content:'←';font-size:14px}
+.section-label{font-family:var(--fm);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--text-muted);margin-bottom:6px;font-weight:500}
+.doc-subtitle{font-size:15px;color:var(--text-sec);margin-bottom:32px;line-height:1.6}
+h1{font-family:var(--fd);font-size:32px;font-weight:400;line-height:1.2;color:var(--charcoal);margin-bottom:8px;letter-spacing:-.3px}
+h2{font-family:var(--fd);font-size:22px;font-weight:400;color:var(--charcoal);margin:32px 0 14px}
+h3{font-family:var(--fd);font-size:18px;font-weight:400;color:var(--charcoal);margin:24px 0 10px}
+h4{font-family:var(--fb);font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--text-sec);margin-bottom:10px}
+.card{background:var(--white);border:1px solid var(--border);border-radius:10px;padding:24px;margin-bottom:16px}
+.card-lg{padding:32px}
+.divider{border:none;border-top:1px solid var(--border);margin:40px 0}
+
+/* ═══ STAT CARDS ═══ */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-bottom:28px}
+.stat-card{background:var(--white);border:1px solid var(--border);border-radius:10px;padding:20px;text-align:center}
+.stat-val{font-family:var(--fd);font-size:28px;font-weight:500;color:var(--charcoal)}
+.stat-val.sage{color:var(--sage-dark)}
+.stat-val.gold{color:var(--gold)}
+.stat-val.red{color:var(--red)}
+.stat-lbl{font-size:10px;color:var(--text-muted);margin-top:4px;letter-spacing:.06em;text-transform:uppercase;font-family:var(--fm)}
+
+/* ═══ TABLES ═══ */
+.doc-table{width:100%;border-collapse:collapse;margin:16px 0;font-size:13.5px}
+.doc-table th{text-align:left;font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted);padding:0 12px 10px 0;border-bottom:2px solid var(--charcoal);font-family:var(--fm)}
+.doc-table td{padding:11px 12px 11px 0;border-bottom:1px solid var(--border);vertical-align:top;line-height:1.55}
+.doc-table tr:last-child td{border-bottom:none}
+.doc-table .lbl{color:var(--text-sec);font-weight:500;width:200px}
+.doc-table .mono{font-family:var(--fm);font-size:12px}
+.doc-table .bold{font-weight:600;color:var(--text)}
+
+/* ═══ EDITABLE FIELDS ═══ */
+.field-row{display:grid;grid-template-columns:170px 1fr;gap:12px;align-items:start;padding:10px 0;border-bottom:1px solid var(--border)}
+.field-row:last-child{border-bottom:none}
+.field-label{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted);padding-top:8px;font-family:var(--fm)}
+.field-value{font-size:14px;color:var(--text);padding:6px 12px;border:1px dashed var(--border);border-radius:4px;min-height:36px;line-height:1.55}
+.field-value[contenteditable]{cursor:text;transition:border-color .15s}
+.field-value[contenteditable]:focus{outline:none;border-color:var(--sage);border-style:solid;background:var(--sage-light)}
+.form-input{width:100%;padding:10px 14px;border:1px solid var(--border);border-radius:6px;font-family:var(--fb);font-size:14px;color:var(--text);background:var(--white);transition:border-color .15s}
+.form-input:focus{outline:none;border-color:var(--sage);box-shadow:0 0 0 3px rgba(122,158,126,.12)}
+textarea.form-input{min-height:72px;resize:vertical}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+@media(max-width:600px){.form-row{grid-template-columns:1fr}}
+.form-group{margin-bottom:14px}
+.form-group label{font-family:var(--fm);font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted);margin-bottom:4px;display:block}
+
+/* ═══ SIGNATURE BLOCKS ═══ */
+.sig-block{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:32px;padding-top:24px;border-top:2px solid var(--charcoal)}
+@media(max-width:600px){.sig-block{grid-template-columns:1fr}}
+.sig-area{text-align:center}
+.sig-line{border-bottom:1px solid var(--charcoal);height:56px;margin-bottom:8px}
+.sig-name{font-weight:600;font-size:14px}
+.sig-title{font-size:12px;color:var(--text-muted)}
+.sig-input{border:none;border-bottom:1px solid var(--charcoal);padding:8px 0;font-family:var(--fb);font-size:14px;color:var(--text);background:transparent;width:100%;text-align:center}
+.sig-input:focus{outline:none;border-bottom-color:var(--sage)}
+
+/* ═══ EXPANDABLE ═══ */
+.expandable{border:1px solid var(--border);border-radius:8px;margin-bottom:8px;overflow:hidden}
+.expand-header{display:flex;align-items:center;justify-content:space-between;padding:13px 18px;cursor:pointer;transition:background .15s;font-weight:500;font-size:13.5px}
+.expand-header:hover{background:var(--cream-dark)}
+.expand-arrow{transition:transform .2s;font-size:11px;color:var(--text-muted)}
+.expandable.open .expand-arrow{transform:rotate(180deg)}
+.expand-body{display:none;padding:0 18px 14px;font-size:14px;line-height:1.65;color:var(--text-sec)}
+.expandable.open .expand-body{display:block}
+
+/* ═══ CALLOUTS ═══ */
+.callout{padding:16px 20px;border-radius:0 8px 8px 0;margin:16px 0;font-size:13.5px;line-height:1.65;color:var(--text-sec)}
+.callout strong{color:var(--text);font-weight:600}
+.callout-gold{background:var(--gold-light);border-left:3px solid var(--gold)}
+.callout-sage{background:var(--sage-light);border-left:3px solid var(--sage)}
+.callout-red{background:var(--red-light);border-left:3px solid var(--red)}
+
+/* ═══ CHECKLIST ═══ */
+.check-list{list-style:none;margin:12px 0}
+.check-list li{display:flex;align-items:flex-start;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);font-size:13.5px;color:var(--text-sec)}
+.check-list li:last-child{border-bottom:none}
+.check-list input[type=checkbox]{margin-top:3px;accent-color:var(--sage);width:16px;height:16px;flex-shrink:0}
+
+/* ═══ PROGRESS BAR ═══ */
+.pb-wrap{margin:8px 0 14px}
+.pb-top{display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px}
+.pb-track{height:8px;background:var(--border);border-radius:4px;overflow:hidden}
+.pb-fill{height:100%;border-radius:4px;transition:width .6s ease}
+.pb-fill.sage{background:var(--sage)}
+.pb-fill.gold{background:var(--gold)}
+
+/* ═══ DASHBOARD SPECIFIC ═══ */
+.dash-hero{background:var(--charcoal);color:#fff;padding:40px;border-radius:14px;margin-bottom:32px;position:relative;overflow:hidden}
+.dash-hero::after{content:'';position:absolute;top:-80px;right:-60px;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,rgba(122,158,126,.15) 0%,transparent 70%);pointer-events:none}
+.dash-hero h1{color:#fff;font-size:30px;margin-bottom:6px}
+.dash-hero p{color:rgba(255,255,255,.6);font-size:14px;max-width:500px}
+.journey-bar{display:flex;align-items:center;gap:0;margin:28px 0 8px;flex-wrap:wrap}
+.j-step{padding:8px 16px;font-family:var(--fm);font-size:11px;letter-spacing:.04em;border:1px solid rgba(255,255,255,.15);position:relative;transition:all .2s;cursor:pointer}
+.j-step:first-child{border-radius:6px 0 0 6px}
+.j-step:last-child{border-radius:0 6px 6px 0}
+.j-step.done{background:var(--sage-dark);border-color:var(--sage);color:#fff}
+.j-step.current{background:var(--gold-dark);border-color:var(--gold);color:#fff;font-weight:600}
+.j-step.upcoming{color:rgba(255,255,255,.35)}
+.j-step:hover{background:rgba(255,255,255,.08)}
+.dash-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:20px}
+.ds{text-align:center}
+.ds-val{font-family:var(--fd);font-size:26px;font-weight:500}
+.ds-val.s{color:var(--sage-muted)}
+.ds-val.g{color:var(--gold)}
+.ds-val.w{color:#fff}
+.ds-lbl{font-family:var(--fm);font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.4);margin-top:3px}
+
+.eng-card{background:var(--white);border:1px solid var(--border);border-radius:10px;padding:24px;margin-bottom:12px;cursor:pointer;transition:all .2s;display:grid;grid-template-columns:48px 1fr auto;gap:16px;align-items:center}
+.eng-card:hover{border-color:var(--sage);transform:translateY(-2px);box-shadow:0 6px 20px rgba(0,0,0,.06)}
+.eng-num{width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--fm);font-size:14px;font-weight:500;color:#fff;flex-shrink:0}
+.eng-num.n1{background:var(--sage)}
+.eng-num.n2{background:var(--gold-dark)}
+.eng-num.n3{background:var(--charcoal)}
+.eng-info h3{margin:0 0 2px;font-size:16px}
+.eng-info p{font-size:12px;color:var(--text-muted);margin:0}
+.eng-arrow{color:var(--text-muted);font-size:18px}
+
+/* ═══ DOC CARDS ═══ */
+.doc-card{display:flex;align-items:center;gap:14px;padding:14px 18px;background:var(--white);border:1px solid var(--border);border-radius:8px;margin-bottom:8px;cursor:pointer;transition:all .15s}
+.doc-card:hover{border-color:var(--sage);transform:translateY(-1px);box-shadow:0 4px 12px rgba(0,0,0,.06)}
+.dc-icon{width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.dc-icon.sage{background:var(--sage-light);color:var(--sage-dark)}
+.dc-icon.red{background:var(--red-light);color:var(--red-dark)}
+.dc-icon.gold{background:var(--gold-light);color:var(--gold-dark)}
+.dc-info{flex:1}
+.dc-title{font-weight:600;font-size:13px;color:var(--charcoal)}
+.dc-desc{font-size:11px;color:var(--text-muted);margin-top:2px}
+.dc-arrow{color:var(--text-muted);font-size:14px;margin-left:8px}
+
+/* ═══ METRICS ═══ */
+.formula-box{background:var(--charcoal);color:var(--cream);padding:20px 24px;border-radius:8px;margin:12px 0;font-family:var(--fm);font-size:13px;line-height:1.8}
+.formula-box .var{color:var(--sage-muted)}
+.formula-box .result{color:var(--gold)}
+.method-card{background:var(--white);border:1px solid var(--border);border-left:3px solid var(--sage);border-radius:0 10px 10px 0;padding:20px 24px;margin-bottom:14px}
+.method-card h4{margin-bottom:8px}
+
+/* ═══ ROI BANNER ═══ */
+.roi-banner{background:linear-gradient(135deg,var(--charcoal) 0%,var(--charcoal-light) 100%);border-radius:12px;padding:36px 40px;color:#fff;margin-bottom:32px;position:relative;overflow:hidden}
+.roi-banner::after{content:'';position:absolute;top:-50%;right:-20%;width:300px;height:300px;border-radius:50%;background:rgba(122,158,126,.12)}
+.roi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;margin-top:20px}
+.roi-item{text-align:center}
+.roi-val{font-family:var(--fd);font-size:28px;font-weight:500}
+.roi-lbl{font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.4);margin-top:4px;font-family:var(--fm)}
+
+/* ═══ CHANGELOG ═══ */
+.cl-entry{display:flex;gap:14px;padding:14px 0;border-bottom:1px solid var(--border)}
+.cl-entry:last-child{border-bottom:none}
+.cl-date{font-family:var(--fm);font-size:11px;color:var(--text-muted);width:80px;flex-shrink:0;padding-top:2px}
+.cl-cat{font-size:8px;letter-spacing:.1em;text-transform:uppercase;padding:2px 7px;border-radius:3px;font-weight:600;height:fit-content;flex-shrink:0;width:90px;text-align:center}
+.cat-sys{background:var(--sage-light);color:var(--sage-dark)}
+.cat-build{background:var(--blue-light);color:var(--blue)}
+.cat-train{background:var(--gold-light);color:var(--gold-dark)}
+.cat-strat{background:rgba(42,45,46,.08);color:var(--charcoal)}
+.cat-vendor{background:var(--red-light);color:var(--red-dark)}
+.cl-detail{flex:1}
+.cl-title{font-weight:600;font-size:13px;color:var(--charcoal);margin-bottom:2px}
+.cl-desc{font-size:12px;color:var(--text-sec);line-height:1.5}
+
+/* ═══ BAR CHART ═══ */
+.bar-chart{display:flex;align-items:flex-end;gap:12px;height:160px;padding:0 4px;margin:20px 0}
+.bar-group{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%}
+.bar-val{font-size:10px;font-family:var(--fm);color:var(--text-sec);font-weight:500}
+.bar-wrap{flex:1;display:flex;align-items:flex-end;width:100%}
+.bar{width:100%;border-radius:4px 4px 0 0;transition:height .6s ease;min-width:28px}
+.bar.sage{background:var(--sage)}.bar.gold{background:var(--gold)}.bar.charcoal{background:var(--charcoal)}
+.bar-lbl{font-size:10px;color:var(--text-muted);font-family:var(--fm);text-align:center}
+
+/* ═══ ROADMAP ═══ */
+.roadmap-q{display:grid;grid-template-columns:70px 1fr;gap:14px;margin-bottom:16px}
+.roadmap-mo{font-family:var(--fm);font-size:11px;color:var(--text-muted);padding-top:10px}
+.rm-item{display:flex;align-items:center;gap:8px;padding:9px 14px;border-radius:6px;font-size:12.5px;margin-bottom:6px}
+.rm-item.hi{background:var(--sage-light);border-left:3px solid var(--sage)}
+.rm-item.md{background:var(--gold-light);border-left:3px solid var(--gold)}
+.rm-item.lo{background:var(--cream-dark);border-left:3px solid var(--border-dark)}
+.rm-pri{font-size:9px;letter-spacing:.06em;text-transform:uppercase;font-weight:600;font-family:var(--fm);width:40px;flex-shrink:0}
+
+/* ═══ AGENDA ═══ */
+.agenda{border-left:3px solid var(--border);padding:14px 18px;margin-bottom:10px;background:var(--white);border-radius:0 8px 8px 0}
+.agenda.active-a{border-left-color:var(--sage)}
+.agenda-time{font-family:var(--fm);font-size:10px;color:var(--text-muted);margin-bottom:3px}
+.agenda-topic{font-weight:600;font-size:14px;color:var(--charcoal);margin-bottom:5px}
+.agenda-notes{font-size:13px;color:var(--text-sec);line-height:1.6}
+
+/* ═══ ACTION ITEMS ═══ */
+.act-row{display:grid;grid-template-columns:1fr 110px 90px;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);font-size:12.5px;align-items:center}
+.act-row:last-child{border-bottom:none}
+.act-owner{font-family:var(--fm);font-size:11px;color:var(--sage-dark);text-align:center}
+.act-due{font-family:var(--fm);font-size:11px;color:var(--text-muted);text-align:center}
+
+/* ═══ VERDICT BANNER ═══ */
+.verdict{border-radius:10px;padding:20px 24px;margin:20px 0;display:flex;align-items:center;gap:16px}
+.verdict.wait{background:var(--gold-light);border:2px solid var(--gold)}
+.verdict.recommend{background:var(--sage-light);border:2px solid var(--sage)}
+.verdict.skip{background:var(--red-light);border:2px solid var(--red)}
+.verdict-icon{font-size:32px;flex-shrink:0}
+
+/* ═══ COMPARISON ═══ */
+.compare-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:20px 0}
+.compare-card{padding:18px;border-radius:8px;border:1px solid var(--border)}
+.compare-card h4{margin-bottom:8px;font-size:12px}
+.compare-card ul{list-style:none;padding:0}
+.compare-card li{font-size:12.5px;padding:3px 0;color:var(--text-sec);padding-left:14px;position:relative}
+.compare-card li::before{content:'•';position:absolute;left:0;color:var(--text-muted)}
+
+/* ═══ PRINT ═══ */
+.print-btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border:1px solid var(--border);border-radius:6px;background:var(--white);font-size:11px;font-weight:500;cursor:pointer;color:var(--text-sec);transition:all .15s;font-family:var(--fb)}
+.print-btn:hover{border-color:var(--sage);color:var(--sage)}
+@media print{
+  .sidebar,.mob-header,.mob-overlay,.print-btn,.back-link{display:none!important}
+  .main{margin-left:0!important}
+  .view{display:block!important;page-break-after:always;padding:20px}
+}
+
+/* ═══ EDIT MODE ═══ */
+.edit-controls{position:fixed;bottom:24px;right:24px;z-index:200;display:flex;gap:8px;align-items:center}
+.e-btn{padding:9px 16px;border-radius:8px;font-family:var(--fm);font-size:10px;letter-spacing:.05em;text-transform:uppercase;cursor:pointer;border:none;font-weight:600;transition:all .15s;box-shadow:0 4px 16px rgba(0,0,0,.15);display:inline-flex;align-items:center;gap:6px}
+.e-btn:hover{transform:translateY(-1px)}
+.e-btn.primary{background:var(--sage);color:#fff}
+.e-btn.primary:hover{background:var(--sage-dark)}
+.e-btn.save{background:var(--charcoal);color:#fff}
+.e-btn.save:hover{background:var(--charcoal-light)}
+.e-btn.cancel{background:var(--white);color:var(--text);border:1px solid var(--border)}
+.e-btn.reset{background:var(--red);color:#fff;font-size:9px;padding:7px 12px}
+body.editing [data-e]{outline:2px dashed rgba(122,158,126,.5);outline-offset:3px;border-radius:3px;transition:all .15s}
+body.editing [data-e]:hover{outline-color:var(--gold);background:rgba(196,162,101,.06)}
+body.editing [data-e]:focus{outline-style:solid;outline-color:var(--sage);background:rgba(122,158,126,.06)}
+body.editing .j-step{cursor:pointer}
+body.editing .j-step:hover{opacity:.7}
+.edit-banner{display:none;background:var(--sage);color:#fff;text-align:center;padding:8px 16px;font-family:var(--fm);font-size:11px;letter-spacing:.06em;position:fixed;top:0;left:var(--sidebar-w);right:0;z-index:90}
+body.editing .edit-banner{display:block}
+@media(max-width:860px){body.editing .edit-banner{left:0;top:48px}}
+.toast{position:fixed;top:20px;left:50%;transform:translateX(-50%) translateY(-20px);background:var(--charcoal);color:#fff;padding:10px 28px;border-radius:8px;font-family:var(--fm);font-size:11px;z-index:300;opacity:0;transition:all .3s;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+@media print{.edit-controls,.edit-banner,.toast{display:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- ═══════════════════════════════════════════════════════════
+     SIDEBAR
+     ═══════════════════════════════════════════════════════════ -->
+<aside class="sidebar" id="sidebar">
+  <div class="sb-brand">
+    <div class="sb-wordmark">Quiet <em>Dissent</em></div>
+    <span class="sb-tag">Client Operations Portal</span>
+  </div>
+  <div class="sb-client">
+    <div class="sb-client-name">Comfort First HVAC</div>
+    <div class="sb-client-meta">Mike Patterson · Nashville, TN</div>
+  </div>
+
+  <nav class="sb-nav">
+    <div class="sb-section">Dashboard</div>
+    <div class="sb-item active" onclick="nav('dash')"><span class="sb-num">⌂</span> Master Dashboard</div>
+
+    <div class="sb-section">Eng. 01 — Assessment</div>
+    <div class="sb-item" onclick="nav('e1-agreement')"><span class="sb-num">1.1</span> Service Agreement <span class="sb-badge badge-c">Client</span></div>
+    <div class="sb-item" onclick="nav('e1-questionnaire')"><span class="sb-num">1.2</span> Pre-Assessment Form <span class="sb-badge badge-c">Client</span></div>
+    <div class="sb-item" onclick="nav('e1-report')"><span class="sb-num">1.3</span> Assessment Report <span class="sb-badge badge-c">Client</span></div>
+    <div class="sb-item" onclick="nav('e1-intake')"><span class="sb-num">1.4</span> Intake Call Guide <span class="sb-badge badge-i">Internal</span></div>
+    <div class="sb-item" onclick="nav('e1-worksheet')"><span class="sb-num">1.5</span> Discovery Worksheet <span class="sb-badge badge-i">Internal</span></div>
+
+    <div class="sb-section">Eng. 02 — Implementation</div>
+    <div class="sb-item" onclick="nav('e2-agreement')"><span class="sb-num">2.1</span> Impl. Agreement <span class="sb-badge badge-c">Client</span></div>
+    <div class="sb-item" onclick="nav('e2-kickoff')"><span class="sb-num">2.2</span> Kickoff Brief <span class="sb-badge badge-c">Client</span></div>
+    <div class="sb-item" onclick="nav('e2-buildspec')"><span class="sb-num">2.3</span> Build Spec <span class="sb-badge badge-i">Internal</span></div>
+    <div class="sb-item" onclick="nav('e2-training')"><span class="sb-num">2.4</span> Staff Training Guide <span class="sb-badge badge-c">Client</span></div>
+    <div class="sb-item" onclick="nav('e2-report')"><span class="sb-num">2.5</span> Performance Report <span class="sb-badge badge-c">Client</span></div>
+
+    <div class="sb-section">Eng. 03 — fCAIO & Custom</div>
+    <div class="sb-item" onclick="nav('e3-retainer')"><span class="sb-num">3.1</span> Retainer Agreement <span class="sb-badge badge-c">Client</span></div>
+    <div class="sb-item" onclick="nav('e3-qbr')"><span class="sb-num">3.2</span> Quarterly Review <span class="sb-badge badge-c">Client</span></div>
+    <div class="sb-item" onclick="nav('e3-session')"><span class="sb-num">3.3</span> Working Session <span class="sb-badge badge-s">Shared</span></div>
+    <div class="sb-item" onclick="nav('e3-vendor')"><span class="sb-num">3.4</span> Vendor Eval Memo <span class="sb-badge badge-c">Client</span></div>
+    <div class="sb-item" onclick="nav('e3-scope')"><span class="sb-num">3.5</span> Custom Build Scope <span class="sb-badge badge-c">Client</span></div>
+    <div class="sb-item" onclick="nav('e3-changelog')"><span class="sb-num">3.6</span> Ops Changelog <span class="sb-badge badge-i">Internal</span></div>
+
+    <div class="sb-section">Operations</div>
+    <div class="sb-item" onclick="nav('metrics')"><span class="sb-num">⚙</span> Metrics Methodology</div>
+  </nav>
+
+  <div class="sb-footer">"Non-Consensus Decisions.<br>Measurable Outcomes."</div>
+</aside>
+
+<!-- MOBILE -->
+<div class="mob-header">
+  <button class="hamburger" onclick="toggleSidebar()">☰</button>
+  <span class="mob-wm">Quiet <em>Dissent</em></span>
+  <button class="print-btn" onclick="window.print()">🖨</button>
+</div>
+<div class="mob-overlay" onclick="toggleSidebar()"></div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     MAIN CONTENT AREA
+     ═══════════════════════════════════════════════════════════ -->
+<div class="main">
+
+<!-- ▓▓▓▓▓ MASTER DASHBOARD ▓▓▓▓▓ -->
+<div class="view active" id="view-dash">
+
+<div class="dash-hero">
+  <div class="section-label" style="color:var(--sage-muted)">Client Operations Portal</div>
+  <h1>Comfort First HVAC</h1>
+  <p>Full engagement history, active systems, deliverables, and verifiable ROI — every document from first call to ongoing advisory in one place.</p>
+
+  <div class="journey-bar">
+    <div class="j-step done" onclick="nav('e1-agreement')">01 · Assessment</div>
+    <div class="j-step done" onclick="nav('e2-agreement')">02 · Implementation</div>
+    <div class="j-step current" onclick="nav('e3-retainer')">03 · fCAIO Retainer</div>
+    <div class="j-step upcoming">04 · Scale & Expand</div>
+  </div>
+
+  <div class="dash-stats">
+    <div class="ds"><div class="ds-val s">$72,840</div><div class="ds-lbl">Revenue Recovered</div></div>
+    <div class="ds"><div class="ds-val w">$9,200</div><div class="ds-lbl">Total Invested</div></div>
+    <div class="ds"><div class="ds-val s">$63,640</div><div class="ds-lbl">Net Return</div></div>
+    <div class="ds"><div class="ds-val g">692%</div><div class="ds-lbl">Return on Investment</div></div>
+  </div>
+</div>
+
+<!-- Engagement Cards -->
+<h2 style="margin-top:0">Engagements</h2>
+
+<div class="eng-card" onclick="nav('e1-report')">
+  <div class="eng-num n1">01</div>
+  <div class="eng-info">
+    <h3>AI Readiness Assessment</h3>
+    <p>$500 · Completed Nov 2025 · $27,720/mo revenue leak identified · 5 documents</p>
+  </div>
+  <div class="eng-arrow">→</div>
+</div>
+
+<div class="eng-card" onclick="nav('e2-report')">
+  <div class="eng-num n2">02</div>
+  <div class="eng-info">
+    <h3>Systems Implementation</h3>
+    <p>$2,800 build + $400/mo · Live Dec 2025 · Voice agent, chatbot, SMS, ServiceTitan integration · 5 documents</p>
+  </div>
+  <div class="eng-arrow">→</div>
+</div>
+
+<div class="eng-card" onclick="nav('e3-qbr')">
+  <div class="eng-num n3">03</div>
+  <div class="eng-info">
+    <h3>Fractional Chief AI Officer</h3>
+    <p>$1,500/mo retainer · Active Feb 2026 · QBRs, vendor evals, custom builds, strategic advisory · 6 documents</p>
+  </div>
+  <div class="eng-arrow">→</div>
+</div>
+
+<hr class="divider">
+
+<!-- Quick Metrics -->
+<h2>System Performance — Current Month</h2>
+<div class="stats-grid" style="grid-template-columns:repeat(5,1fr)">
+  <div class="stat-card"><div class="stat-val sage">97%</div><div class="stat-lbl">Calls Answered</div></div>
+  <div class="stat-card"><div class="stat-val sage">38%</div><div class="stat-lbl">AI Booking Rate</div></div>
+  <div class="stat-card"><div class="stat-val gold">156</div><div class="stat-lbl">AI Calls Handled</div></div>
+  <div class="stat-card"><div class="stat-val">104</div><div class="stat-lbl">Chat Conversations</div></div>
+  <div class="stat-card"><div class="stat-val sage">14 hrs</div><div class="stat-lbl">Staff Time Saved/Wk</div></div>
+</div>
+
+<div class="card" style="border-left:3px solid var(--sage)">
+  <p style="font-size:14px;color:var(--text-sec);line-height:1.7"><strong style="color:var(--text)">Month 5 Summary:</strong> Revenue recovery at $19,600/mo — 71% of the original $27,720 leak now captured. All systems running autonomously. Sarah fully transitioned from phone triage to system oversight and customer experience. Seasonal campaign automation launching April 1.</p>
+</div>
+
+<hr class="divider">
+
+<!-- Document Index -->
+<h2>All Documents — Quick Access</h2>
+
+<h4 style="color:var(--sage-dark)">Engagement 01 — Assessment</h4>
+<div class="doc-card" onclick="nav('e1-agreement')"><div class="dc-icon sage">📄</div><div class="dc-info"><div class="dc-title">Service Agreement</div><div class="dc-desc">$500 diagnostic — signed at booking</div></div><span class="sb-badge badge-c">Client Signs</span><span class="dc-arrow">→</span></div>
+<div class="doc-card" onclick="nav('e1-questionnaire')"><div class="dc-icon sage">📋</div><div class="dc-info"><div class="dc-title">Pre-Assessment Questionnaire</div><div class="dc-desc">Sent 48hrs before visit — 6 sections</div></div><span class="sb-badge badge-c">Client Completes</span><span class="dc-arrow">→</span></div>
+<div class="doc-card" onclick="nav('e1-report')"><div class="dc-icon sage">⭐</div><div class="dc-info"><div class="dc-title">AI Readiness Assessment Report</div><div class="dc-desc">Revenue leak audit, roadmap, ROI projection — the main deliverable</div></div><span class="sb-badge badge-c">Delivered</span><span class="dc-arrow">→</span></div>
+<div class="doc-card" onclick="nav('e1-intake')"><div class="dc-icon red">📞</div><div class="dc-info"><div class="dc-title">Intake Call Guide</div><div class="dc-desc">30-min scripted call — qualify, discover, demo, close</div></div><span class="sb-badge badge-i">Internal</span><span class="dc-arrow">→</span></div>
+<div class="doc-card" onclick="nav('e1-worksheet')"><div class="dc-icon red">📝</div><div class="dc-info"><div class="dc-title">On-Site Discovery Worksheet</div><div class="dc-desc">Field notes, observation tallies, post-visit summary</div></div><span class="sb-badge badge-i">Internal</span><span class="dc-arrow">→</span></div>
+
+<h4 style="color:var(--gold-dark);margin-top:24px">Engagement 02 — Implementation</h4>
+<div class="doc-card" onclick="nav('e2-agreement')"><div class="dc-icon gold">📄</div><div class="dc-info"><div class="dc-title">Implementation Agreement</div><div class="dc-desc">$2,800 build + $400/mo retainer — scope, systems, payment</div></div><span class="sb-badge badge-c">Client Signs</span><span class="dc-arrow">→</span></div>
+<div class="doc-card" onclick="nav('e2-kickoff')"><div class="dc-icon gold">📋</div><div class="dc-info"><div class="dc-title">Kickoff Brief & Config Questionnaire</div><div class="dc-desc">Assessment-to-build bridge — FAQs, scheduling rules, triage logic</div></div><span class="sb-badge badge-c">Client Completes</span><span class="dc-arrow">→</span></div>
+<div class="doc-card" onclick="nav('e2-buildspec')"><div class="dc-icon red">🔧</div><div class="dc-info"><div class="dc-title">Build Specification & Testing Checklist</div><div class="dc-desc">Voice agent flow, chatbot config, SMS logic, integration spec</div></div><span class="sb-badge badge-i">Internal</span><span class="dc-arrow">→</span></div>
+<div class="doc-card" onclick="nav('e2-training')"><div class="dc-icon gold">🎓</div><div class="dc-info"><div class="dc-title">Staff Training Guide</div><div class="dc-desc">60-min session materials — monitoring, escalation, daily use</div></div><span class="sb-badge badge-c">Client Receives</span><span class="dc-arrow">→</span></div>
+<div class="doc-card" onclick="nav('e2-report')"><div class="dc-icon gold">📊</div><div class="dc-info"><div class="dc-title">Monthly Performance Report</div><div class="dc-desc">Month 1 — calls, bookings, revenue recovery, issues, recs</div></div><span class="sb-badge badge-c">Client Receives</span><span class="dc-arrow">→</span></div>
+
+<h4 style="color:var(--charcoal);margin-top:24px">Engagement 03 — fCAIO & Custom Builds</h4>
+<div class="doc-card" onclick="nav('e3-retainer')"><div class="dc-icon sage">📄</div><div class="dc-info"><div class="dc-title">fCAIO Retainer Agreement</div><div class="dc-desc">$1,500/mo — monitoring, sessions, roadmaps, vendor evals, training</div></div><span class="sb-badge badge-c">Client Signs</span><span class="dc-arrow">→</span></div>
+<div class="doc-card" onclick="nav('e3-qbr')"><div class="dc-icon sage">📊</div><div class="dc-info"><div class="dc-title">Quarterly Business Review — Q1 2026</div><div class="dc-desc">Cumulative ROI, trends, staff impact, competitive intel, roadmap</div></div><span class="sb-badge badge-c">Client Receives</span><span class="dc-arrow">→</span></div>
+<div class="doc-card" onclick="nav('e3-session')"><div class="dc-icon gold">💬</div><div class="dc-info"><div class="dc-title">Monthly Working Session — Feb 2026</div><div class="dc-desc">Agenda, pre-meeting prep, post-session notes, action items</div></div><span class="sb-badge badge-s">Shared</span><span class="dc-arrow">→</span></div>
+<div class="doc-card" onclick="nav('e3-vendor')"><div class="dc-icon gold">🔍</div><div class="dc-info"><div class="dc-title">Vendor Evaluation — Dispatch Tool</div><div class="dc-desc">ServiceTitan AI vs DispatchPro — recommendation: WAIT</div></div><span class="sb-badge badge-c">Client Receives</span><span class="dc-arrow">→</span></div>
+<div class="doc-card" onclick="nav('e3-scope')"><div class="dc-icon gold">⚙️</div><div class="dc-info"><div class="dc-title">Project Scope — Seasonal Campaign</div><div class="dc-desc">$4,500 custom build — ServiceTitan → AI → SMS/email → booking</div></div><span class="sb-badge badge-c">Client Signs</span><span class="dc-arrow">→</span></div>
+<div class="doc-card" onclick="nav('e3-changelog')"><div class="dc-icon red">📒</div><div class="dc-info"><div class="dc-title">Operations Changelog</div><div class="dc-desc">Every change since Day 1 — system updates, builds, training, strategy</div></div><span class="sb-badge badge-i">Internal</span><span class="dc-arrow">→</span></div>
+
+<hr class="divider">
+<div class="doc-card" onclick="nav('metrics')"><div class="dc-icon sage">📐</div><div class="dc-info"><div class="dc-title">Metrics Methodology & Formula Logic</div><div class="dc-desc">How every number is calculated — verifiable, defensible, auditable</div></div><span class="sb-badge badge-i">Internal</span><span class="dc-arrow">→</span></div>
+
+</div><!-- end dash -->
+
+
+<!-- ▓▓▓▓▓ ENG 01: SERVICE AGREEMENT ▓▓▓▓▓ -->
+<div class="view" id="view-e1-agreement">
+<span class="back-link" onclick="nav('dash')">Back to Dashboard</span>
+<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:8px">
+  <div class="section-label">Engagement 01 · Service Agreement</div>
+  <button class="print-btn" onclick="window.print()">🖨 Print / Save PDF</button>
+</div>
+<h1>AI Readiness Assessment — Service Agreement</h1>
+<p class="doc-subtitle">One-page agreement covering scope, deliverables, timeline, payment, and confidentiality.</p>
+
+<div class="card card-lg">
+  <h4 style="color:var(--sage-dark);margin-bottom:16px">Parties</h4>
+  <div class="field-row"><div class="field-label">Consultant</div><div class="field-value">Bailey Jones, dba Quiet Dissent · Nashville, TN · bailey@quietdissent.com</div></div>
+  <div class="field-row"><div class="field-label">Client</div><div class="field-value" contenteditable="true">Comfort First HVAC · Mike Patterson, Owner · Nashville, TN</div></div>
+</div>
+
+<h2>1. Scope of Work</h2>
+<p style="font-size:14px;color:var(--text-sec);line-height:1.7;margin-bottom:12px">Quiet Dissent will conduct an AI Readiness Assessment for the Client's business, including:</p>
+<ul class="check-list">
+  <li><input type="checkbox" checked disabled><span><strong>On-Site Operational Discovery</strong> — 1–2 hour visit observing workflows, phone handling, scheduling, and bottlenecks</span></li>
+  <li><input type="checkbox" checked disabled><span><strong>Revenue Leak Audit</strong> — Quantified analysis of missed calls, slow response, after-hours gaps, unproductive tasks</span></li>
+  <li><input type="checkbox" checked disabled><span><strong>Staff & Culture Readiness</strong> — Team readiness for technology adoption and resistance points</span></li>
+  <li><input type="checkbox" checked disabled><span><strong>Technical Environment Review</strong> — Software, phone, CRM, website compatibility assessment</span></li>
+  <li><input type="checkbox" checked disabled><span><strong>Quick-Win Roadmap</strong> — Prioritized recommendations ranked by ROI</span></li>
+  <li><input type="checkbox" checked disabled><span><strong>ROI Projection</strong> — Conservative financial projections with payback period</span></li>
+</ul>
+
+<h2>2. Deliverable</h2>
+<p style="font-size:14px;color:var(--text-sec);line-height:1.7">Written AI Readiness Assessment Report delivered within <strong>5 business days</strong> of the on-site visit. A findings walkthrough meeting (30–45 min) is included.</p>
+<div class="callout callout-sage"><strong>This report is the Client's property.</strong> It is a standalone deliverable, not a sales pitch. The Client may act on its findings independently — there is no obligation to engage further.</div>
+
+<h2>3. Investment</h2>
+<p style="font-size:14px;color:var(--text-sec)">The fee for this assessment is <strong>$500.00</strong>, due in full prior to the on-site visit.</p>
+
+<h2>4. Client Responsibilities</h2>
+<ul class="check-list">
+  <li><input type="checkbox"><span>Complete Pre-Assessment Questionnaire at least 48 hours before visit</span></li>
+  <li><input type="checkbox"><span>Provide reasonable access to business premises</span></li>
+  <li><input type="checkbox"><span>Make available any relevant data (call logs, lead volume, software access)</span></li>
+  <li><input type="checkbox"><span>Designate a point of contact for scheduling and follow-up</span></li>
+</ul>
+
+<h2>5. Timeline</h2>
+<div class="card">
+  <div class="field-row"><div class="field-label">On-Site Visit</div><div class="field-value" contenteditable="true">March 14, 2026</div></div>
+  <div class="field-row"><div class="field-label">Report Delivery By</div><div class="field-value" contenteditable="true">March 21, 2026</div></div>
+</div>
+
+<h2>6. Confidentiality</h2>
+<p style="font-size:14px;color:var(--text-sec);line-height:1.7">All business information shared during this engagement will be kept strictly confidential. This obligation survives termination of this agreement.</p>
+
+<h2>7. Cancellation</h2>
+<p style="font-size:14px;color:var(--text-sec);line-height:1.7">Full refund if cancelled 48+ hours before the on-site visit. Cancellations within 48 hours will be charged in full.</p>
+
+<div class="sig-block">
+  <div class="sig-area"><div class="sig-line"></div><div class="sig-name">Bailey Jones</div><div class="sig-title">Quiet Dissent · Principal</div><input class="sig-input" type="text" placeholder="Date"></div>
+  <div class="sig-area"><div class="sig-line"></div><div class="sig-name" contenteditable="true">Mike Patterson</div><div class="sig-title">Comfort First HVAC · Owner</div><input class="sig-input" type="text" placeholder="Date"></div>
+</div>
+<div style="text-align:center;margin-top:24px;font-size:11px;color:var(--text-muted);font-family:var(--fm)">Quiet Dissent · bailey@quietdissent.com · quietdissent.com<br>"Non-Consensus Decisions. Measurable Outcomes."</div>
+</div>
+
+
+<!-- ▓▓▓▓▓ ENG 01: ASSESSMENT REPORT (Summary) ▓▓▓▓▓ -->
+<div class="view" id="view-e1-report">
+<span class="back-link" onclick="nav('dash')">Back to Dashboard</span>
+<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:8px">
+  <div class="section-label">Engagement 01 · Main Deliverable</div>
+  <button class="print-btn" onclick="window.print()">🖨 Print / Save PDF</button>
+</div>
+<h1>AI Readiness Assessment Report</h1>
+<p class="doc-subtitle">Comfort First HVAC · Prepared by Bailey Jones · November 2025</p>
+
+<div class="roi-banner">
+  <h2 style="color:#fff;margin-bottom:4px">Revenue Leak Audit</h2>
+  <div style="font-family:var(--fm);font-size:11px;color:rgba(255,255,255,.5);margin-bottom:20px">Quantified Monthly Revenue Leakage Across Four Operational Gaps</div>
+  <div class="roi-grid">
+    <div class="roi-item"><div class="roi-val" style="color:var(--red-light)">$27,720</div><div class="roi-lbl">Monthly Leak</div></div>
+    <div class="roi-item"><div class="roi-val" style="color:var(--sage-muted)">$189,384</div><div class="roi-lbl">Annual Net Value</div></div>
+    <div class="roi-item"><div class="roi-val" style="color:#fff">62%</div><div class="roi-lbl">Call Miss Rate</div></div>
+    <div class="roi-item"><div class="roi-val" style="color:var(--gold)">18.2×</div><div class="roi-lbl">Projected ROI</div></div>
+  </div>
+</div>
+
+<h2>Revenue Leak Breakdown</h2>
+<div class="card">
+  <table class="doc-table">
+    <thead><tr><th>Gap</th><th>Monthly Loss</th><th>% of Total</th></tr></thead>
+    <tbody>
+      <tr><td class="bold">After-Hours Coverage Gap</td><td class="mono">$11,200</td><td class="mono">40%</td></tr>
+      <tr><td class="bold">Daytime Call Overflow</td><td class="mono">$8,400</td><td class="mono">30%</td></tr>
+      <tr><td class="bold">Web Lead Response Delay</td><td class="mono">$5,320</td><td class="mono">19%</td></tr>
+      <tr><td class="bold">Manual Data Entry Waste</td><td class="mono">$2,800</td><td class="mono">10%</td></tr>
+      <tr><td class="bold" style="border-top:2px solid var(--charcoal)">Total Monthly Leakage</td><td class="mono" style="border-top:2px solid var(--charcoal);font-weight:700">$27,720</td><td class="mono" style="border-top:2px solid var(--charcoal)">100%</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<h2>3-Phase Roadmap</h2>
+<div class="card" style="border-left:3px solid var(--sage)">
+  <h4 style="color:var(--sage-dark)">Phase 1 — Capture (Months 1–2)</h4>
+  <p style="font-size:13.5px;color:var(--text-sec)">AI voice agent + website chatbot + missed-call SMS + ServiceTitan integration. Estimated recovery: $15,000–$20,000/mo. Investment: ~$3,200 build + $400/mo.</p>
+</div>
+<div class="card" style="border-left:3px solid var(--gold)">
+  <h4 style="color:var(--gold-dark)">Phase 2 — Retain (Months 3–4)</h4>
+  <p style="font-size:13.5px;color:var(--text-sec)">Automated appointment confirmations, quote follow-ups, review requests. Target: reduce no-shows by 60%, increase repeat booking rate.</p>
+</div>
+<div class="card" style="border-left:3px solid var(--charcoal)">
+  <h4>Phase 3 — Grow (Months 5–6)</h4>
+  <p style="font-size:13.5px;color:var(--text-sec)">Seasonal campaign automation, customer reactivation sequences, AI-powered dispatch optimization evaluation.</p>
+</div>
+
+<div class="callout callout-gold"><strong>Full report detail:</strong> The complete assessment report with all supporting data, staff readiness scoring, technical environment review, and detailed ROI projections is available as a standalone document. This portal view shows the executive summary. <a href="#" onclick="nav('metrics');return false" style="color:var(--gold-dark)">View full methodology →</a></div>
+</div>
+
+
+<!-- ▓▓▓▓▓ ENG 01: QUESTIONNAIRE ▓▓▓▓▓ -->
+<div class="view" id="view-e1-questionnaire">
+<span class="back-link" onclick="nav('dash')">Back to Dashboard</span>
+<div class="section-label">Engagement 01 · Pre-Assessment Questionnaire</div>
+<h1>Pre-Assessment Questionnaire</h1>
+<p class="doc-subtitle">Sent 48 hours before the on-site visit. Complete all sections so we arrive informed.</p>
+
+<div class="card card-lg">
+  <h4>Section 1 — Business Basics</h4>
+  <div class="form-row">
+    <div class="form-group"><label>Business Name</label><input class="form-input" type="text" value="Comfort First HVAC"></div>
+    <div class="form-group"><label>Years in Business</label><input class="form-input" type="text" value="12"></div>
+  </div>
+  <div class="form-row">
+    <div class="form-group"><label>Number of Employees</label><input class="form-input" type="text" value="12 (3 office, 8 field, 1 owner)"></div>
+    <div class="form-group"><label>Monthly Revenue Range</label><input class="form-input" type="text" value="$180,000 – $220,000"></div>
+  </div>
+  <div class="form-group"><label>Services Offered</label><textarea class="form-input">HVAC installation, repair, maintenance. Residential and light commercial. Comfort Club membership program (annual maintenance plans).</textarea></div>
+</div>
+
+<div class="card card-lg">
+  <h4>Section 2 — Phone & Communication</h4>
+  <div class="form-row">
+    <div class="form-group"><label>Estimated Monthly Inbound Calls</label><input class="form-input" type="text" value="~200"></div>
+    <div class="form-group"><label>Estimated % Answered</label><input class="form-input" type="text" value="~38% (Sarah's estimate)"></div>
+  </div>
+  <div class="form-group"><label>What happens after hours?</label><textarea class="form-input">Voicemail. Generic message. 80% of callers hang up. Mike returns calls next morning when he remembers.</textarea></div>
+  <div class="form-group"><label>Average time to respond to web leads</label><input class="form-input" type="text" value="4-6 hours on a good day. Sometimes next day."></div>
+</div>
+
+<div class="card card-lg">
+  <h4>Section 3 — Technology</h4>
+  <div class="form-row">
+    <div class="form-group"><label>CRM / Scheduling Software</label><input class="form-input" type="text" value="ServiceTitan"></div>
+    <div class="form-group"><label>Phone System</label><input class="form-input" type="text" value="Verizon Business landline"></div>
+  </div>
+  <div class="form-row">
+    <div class="form-group"><label>Website Platform</label><input class="form-input" type="text" value="WordPress"></div>
+    <div class="form-group"><label>Any AI / Automation Used?</label><input class="form-input" type="text" value="No"></div>
+  </div>
+</div>
+
+<div class="card card-lg">
+  <h4>Section 4 — Goals</h4>
+  <div class="form-group"><label>If you could fix one thing tomorrow, what would it be?</label><textarea class="form-input">"Stop missing calls." — Mike</textarea></div>
+  <div class="form-group"><label>What does success look like in 6 months?</label><textarea class="form-input">"Every call answered. Customers book online. Sarah isn't drowning. I'm not returning calls at 7pm."</textarea></div>
+</div>
+</div>
+
+
+<!-- ▓▓▓▓▓ ENG 01: INTAKE CALL GUIDE ▓▓▓▓▓ -->
+<div class="view" id="view-e1-intake">
+<span class="back-link" onclick="nav('dash')">Back to Dashboard</span>
+<div class="callout callout-red" style="margin-bottom:20px"><strong>Internal Document</strong> — Not for client distribution. Used during the 30-minute intake call.</div>
+<div class="section-label">Engagement 01 · Intake Call Guide</div>
+<h1>Intake Call Guide — 30 Minutes</h1>
+<p class="doc-subtitle">Five timed blocks: rapport → discovery → quantify pain → demo → close.</p>
+
+<div class="expandable open">
+  <div class="expand-header" onclick="this.closest('.expandable').classList.toggle('open')"><span>Block 1: Rapport & Positioning (0–5 min)</span><span class="expand-arrow">▼</span></div>
+  <div class="expand-body">
+    <p><strong>Say:</strong> "I'm Bailey with Quiet Dissent. I help businesses like yours figure out where AI can actually save time and money — not the hype, the real stuff. I used to be a receptionist, so I know exactly what your front office deals with every day."</p>
+    <p style="margin-top:8px"><strong>Listen for:</strong> How they describe their pain. Their words become your report language.</p>
+  </div>
+</div>
+
+<div class="expandable">
+  <div class="expand-header" onclick="this.closest('.expandable').classList.toggle('open')"><span>Block 2: Operational Discovery (5–15 min)</span><span class="expand-arrow">▼</span></div>
+  <div class="expand-body">
+    <ul class="check-list">
+      <li><input type="checkbox"><span><strong>Call volume:</strong> "Roughly how many calls per month?"</span></li>
+      <li><input type="checkbox"><span><strong>Answer rate:</strong> "What % actually get answered?"</span></li>
+      <li><input type="checkbox"><span><strong>After-hours:</strong> "What happens between 5 PM and 8 AM?"</span></li>
+      <li><input type="checkbox"><span><strong>Web leads:</strong> "How fast does someone respond?"</span></li>
+      <li><input type="checkbox"><span><strong>Average job value:</strong> "Ballpark?"</span></li>
+      <li><input type="checkbox"><span><strong>Tools:</strong> "What software for scheduling/CRM?"</span></li>
+    </ul>
+  </div>
+</div>
+
+<div class="expandable">
+  <div class="expand-header" onclick="this.closest('.expandable').classList.toggle('open')"><span>Block 3: Quantify the Pain (15–20 min)</span><span class="expand-arrow">▼</span></div>
+  <div class="expand-body">
+    <p><strong>Say:</strong> "Let me do some quick math. You said about [X] calls/month, missing [Y]%. Average job is $[Z]. That means you could be losing roughly <em>$[amount]</em> a month just to unanswered phones."</p>
+    <div class="formula-box" style="margin-top:12px">
+      <span class="var">Monthly Calls</span> × <span class="var">Miss Rate</span> × <span class="var">25% New Leads</span> × <span class="var">30% Conversion</span> × <span class="var">Avg Job Value</span> = <span class="result">Monthly Loss</span><br>
+      Example: 200 × 62% × 25% × 30% × $2,400 = <span class="result">$22,320/mo</span>
+    </div>
+  </div>
+</div>
+
+<div class="expandable">
+  <div class="expand-header" onclick="this.closest('.expandable').classList.toggle('open')"><span>Block 4: Show, Don't Tell — Demo (20–25 min)</span><span class="expand-arrow">▼</span></div>
+  <div class="expand-body"><p>"Would it help if I showed you what this sounds like? I've got a demo — takes 90 seconds." Call the Vapi demo, hand them the phone.</p></div>
+</div>
+
+<div class="expandable">
+  <div class="expand-header" onclick="this.closest('.expandable').classList.toggle('open')"><span>Block 5: Close — Small Next Step (25–30 min)</span><span class="expand-arrow">▼</span></div>
+  <div class="expand-body">
+    <p><strong>Say:</strong> "My assessment is $500. I come to your office for an hour or two, watch how things run — not a survey, not Zoom. Within a week you get a full report. It's yours whether you hire me or not."</p>
+    <div class="callout callout-red"><strong>If they hesitate:</strong> "If the assessment shows you're losing even $5,000/month to missed calls, the $500 paid for itself 10× over just in knowing the number." Do NOT discount.</div>
+  </div>
+</div>
+
+<h3>Qualification Check</h3>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+  <div class="card" style="border-left:3px solid var(--sage)"><h4 style="color:var(--sage-dark)">Good Fit ✓</h4><p style="font-size:13px;color:var(--text-sec)">5–50 employees · Regular inbound calls · Has CRM · Owner is decision-maker · Avg job $500+ · Nashville area</p></div>
+  <div class="card" style="border-left:3px solid var(--red)"><h4 style="color:var(--red-dark)">Not Right Now ✗</h4><p style="font-size:13px;color:var(--text-sec)">Solopreneur · <20 calls/month · No CRM · Wants "free consultation" · Not decision-maker</p></div>
+</div>
+</div>
+
+
+<!-- ▓▓▓▓▓ ENG 01: DISCOVERY WORKSHEET ▓▓▓▓▓ -->
+<div class="view" id="view-e1-worksheet">
+<span class="back-link" onclick="nav('dash')">Back to Dashboard</span>
+<div class="callout callout-red" style="margin-bottom:20px"><strong>Internal Document</strong> — Field notes for the 1–2 hour on-site visit.</div>
+<div class="section-label">Engagement 01 · On-Site Discovery Worksheet</div>
+<h1>On-Site Discovery Worksheet</h1>
+
+<div class="card">
+  <div class="form-row">
+    <div class="form-group"><label>Client</label><input class="form-input" type="text" value="Comfort First HVAC"></div>
+    <div class="form-group"><label>Contact</label><input class="form-input" type="text" value="Mike Patterson"></div>
+  </div>
+  <div class="form-row">
+    <div class="form-group"><label>Visit Date</label><input class="form-input" type="text" value="March 14, 2026"></div>
+    <div class="form-group"><label>Time</label><input class="form-input" type="text" value="9:00–10:45 AM"></div>
+  </div>
+  <div class="form-group"><label>Staff Present</label><input class="form-input" type="text" value="Mike, Sarah, Linda"></div>
+</div>
+
+<h2>1. Phone & Communication Audit</h2>
+<div class="card">
+  <h4>Live Observation Tally</h4>
+  <div class="form-row"><div class="form-group"><label>Calls Answered</label><input class="form-input" value="3"></div><div class="form-group"><label>Calls to Voicemail</label><input class="form-input" value="4"></div></div>
+  <div class="form-row"><div class="form-group"><label>Missed While on Another Call</label><input class="form-input" value="3"></div><div class="form-group"><label>Walk-in Interruptions</label><input class="form-input" value="1"></div></div>
+  <div class="form-group"><label>What happens when someone calls?</label><textarea class="form-input">Single line at Sarah's desk. No routing, no backup. Voicemail after 5 rings. Linda sometimes hears from back office.</textarea></div>
+  <div class="form-group"><label>How many calls missed per week?</label><textarea class="form-input">Mike: "20-30." Sarah: "maybe 30-35." My observation: 4 missed in 45 min = ~30-35/week.</textarea></div>
+</div>
+
+<h2>Post-Visit Summary</h2>
+<div class="card" style="background:var(--charcoal);color:#fff">
+  <h4 style="color:var(--sage-muted)">Fill immediately after leaving — foundation of the report</h4>
+  <div class="form-row" style="border-color:rgba(255,255,255,.15)">
+    <div class="form-group"><label style="color:var(--sage-muted)">Monthly Revenue Leak</label><input class="form-input" style="background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.15);color:#fff" value="$27,720"></div>
+    <div class="form-group"><label style="color:var(--sage-muted)">Phase 1 Recommendation</label><input class="form-input" style="background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.15);color:#fff" value="AI voice + website chatbot"></div>
+  </div>
+  <div class="form-group"><label style="color:var(--sage-muted)">Top 3 Findings</label><textarea class="form-input" style="background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.15);color:#fff">1. Sarah = single point of failure — 62% calls missed when occupied
+2. Paper-to-digital lag = 2hr info gap in ServiceTitan
+3. Zero after-hours coverage — 35% of volume in that window</textarea></div>
+</div>
+</div>
+
+
+<!-- ▓▓▓▓▓ ENG 02: IMPLEMENTATION AGREEMENT ▓▓▓▓▓ -->
+<div class="view" id="view-e2-agreement">
+<span class="back-link" onclick="nav('dash')">Back to Dashboard</span>
+<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:8px">
+  <div class="section-label">Engagement 02 · Implementation Agreement</div>
+  <button class="print-btn" onclick="window.print()">🖨 Print / Save PDF</button>
+</div>
+<h1>Systems Implementation Agreement</h1>
+<p class="doc-subtitle">Scope, systems, payment terms, and client responsibilities for Phase 1 build.</p>
+
+<div class="card card-lg">
+  <h4 style="color:var(--gold-dark);margin-bottom:16px">Parties</h4>
+  <div class="field-row"><div class="field-label">Provider</div><div class="field-value">Bailey Jones, dba Quiet Dissent · Nashville, TN</div></div>
+  <div class="field-row"><div class="field-label">Client</div><div class="field-value" contenteditable="true">Comfort First HVAC · Mike Patterson, Owner</div></div>
+  <div class="field-row"><div class="field-label">Effective Date</div><div class="field-value" contenteditable="true">January 15, 2026</div></div>
+</div>
+
+<h2>Systems Being Built</h2>
+<div class="card">
+  <table class="doc-table">
+    <thead><tr><th>System</th><th>Description</th><th>Addresses</th></tr></thead>
+    <tbody>
+      <tr><td class="bold">AI Voice Agent</td><td>24/7 phone coverage — overflow + after-hours. Trained on services, pricing, scheduling.</td><td class="mono">After-hours gap · 62% miss rate</td></tr>
+      <tr><td class="bold">Website Chatbot</td><td>Embedded chat on comfortfirsthvac.com. Top 10 FAQs, lead capture, booking flow.</td><td class="mono">Slow lead response · Web conversion gap</td></tr>
+      <tr><td class="bold">Missed-Call SMS</td><td>Auto-text within 60 seconds of any unanswered call.</td><td class="mono">80% voicemail hangup rate</td></tr>
+      <tr><td class="bold">ServiceTitan Integration</td><td>All AI-captured leads auto-populate CRM with proper field mapping.</td><td class="mono">Paper-log gap · Manual entry</td></tr>
+      <tr><td class="bold">Staff Training & Shadow Launch</td><td>On-site training + 2-week shadow period for Sarah.</td><td class="mono">Staff adoption risk</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<h2>Payment Terms</h2>
+<div class="card">
+  <table class="doc-table">
+    <thead><tr><th>Item</th><th>Amount</th><th>Due</th></tr></thead>
+    <tbody>
+      <tr><td class="bold">Build Phase 1 (50%)</td><td class="mono">$1,400.00</td><td>Upon signing</td></tr>
+      <tr><td class="bold">Build Phase 2 (50%)</td><td class="mono">$1,400.00</td><td>Upon go-live approval</td></tr>
+      <tr><td class="bold" style="border-top:2px solid var(--charcoal)">Total Build</td><td class="mono" style="border-top:2px solid var(--charcoal);font-weight:700">$2,800.00</td><td style="border-top:2px solid var(--charcoal)"></td></tr>
+      <tr><td class="bold">Monthly Retainer</td><td class="mono">$400.00/mo</td><td>Begins at go-live</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="callout callout-sage"><strong>30-Day Adjustment Guarantee:</strong> If the system isn't performing within the first 30 days, we re-scope or reconfigure at no additional build cost. Retainer may be cancelled with 30 days notice after the first 90 days.</div>
+
+<h2>Client Responsibilities</h2>
+<ul class="check-list">
+  <li><input type="checkbox"><span><strong>Provide CRM access:</strong> ServiceTitan credentials within 48 hours of signing</span></li>
+  <li><input type="checkbox"><span><strong>Designate point of contact:</strong> Sarah Mitchell confirmed as primary liaison</span></li>
+  <li><input type="checkbox"><span><strong>Participate in kickoff:</strong> Mike and Sarah attend 30-min kickoff within 3 business days</span></li>
+  <li><input type="checkbox"><span><strong>Review and approve scripts:</strong> Within 48 hours of delivery</span></li>
+  <li><input type="checkbox"><span><strong>Attend training:</strong> All phone staff attend 60-minute go-live session</span></li>
+  <li><input type="checkbox"><span><strong>Complete phone upgrade:</strong> Verizon Business upgrade before build begins</span></li>
+</ul>
+
+<div class="sig-block">
+  <div class="sig-area"><div class="sig-line"></div><div class="sig-name">Bailey Jones</div><div class="sig-title">Founder, Quiet Dissent</div><input class="sig-input" type="text" placeholder="Date"></div>
+  <div class="sig-area"><div class="sig-line"></div><div class="sig-name" contenteditable="true">Mike Patterson</div><div class="sig-title">Owner, Comfort First HVAC</div><input class="sig-input" type="text" placeholder="Date"></div>
+</div>
+</div>
+
+
+<!-- ▓▓▓▓▓ ENG 02: KICKOFF BRIEF ▓▓▓▓▓ -->
+<div class="view" id="view-e2-kickoff">
+<span class="back-link" onclick="nav('dash')">Back to Dashboard</span>
+<div class="section-label">Engagement 02 · Kickoff Brief & Configuration</div>
+<h1>Kickoff Brief & Configuration Questionnaire</h1>
+<p class="doc-subtitle">Sent after signing. Connects the diagnosis to the treatment — and collects build inputs.</p>
+
+<div class="callout callout-gold"><strong>Assessment Finding:</strong> $27,720/month in estimated revenue leakage across four primary gaps. This build addresses all four.</div>
+
+<h2>Part A — Assessment Gaps → Build Mapping</h2>
+<div class="expandable"><div class="expand-header" onclick="this.closest('.expandable').classList.toggle('open')"><span>Gap 1: After-Hours — $11,200/mo</span><span class="expand-arrow">▼</span></div><div class="expand-body"><p>42% of calls arrive 5 PM–8:30 AM. Zero coverage. <strong>Building:</strong> AI voice agent for all after-hours — answers, qualifies, books into ServiceTitan, routes emergencies.</p></div></div>
+<div class="expandable"><div class="expand-header" onclick="this.closest('.expandable').classList.toggle('open')"><span>Gap 2: Daytime Overflow — $8,400/mo</span><span class="expand-arrow">▼</span></div><div class="expand-body"><p>8 calls/day unanswered during peak. <strong>Building:</strong> AI as overflow — auto-forwards when Sarah can't pick up within 4 rings.</p></div></div>
+<div class="expandable"><div class="expand-header" onclick="this.closest('.expandable').classList.toggle('open')"><span>Gap 3: Web Lead Delay — $5,320/mo</span><span class="expand-arrow">▼</span></div><div class="expand-body"><p>Average 4.2-hour response. 38% go cold. <strong>Building:</strong> Website chatbot + missed-call SMS within 60 seconds.</p></div></div>
+<div class="expandable"><div class="expand-header" onclick="this.closest('.expandable').classList.toggle('open')"><span>Gap 4: Manual Entry — $2,800/mo</span><span class="expand-arrow">▼</span></div><div class="expand-body"><p>12 hrs/week on manual data entry. <strong>Building:</strong> ServiceTitan auto-population from all AI touchpoints.</p></div></div>
+
+<h2>Part B — Configuration Inputs</h2>
+<div class="card card-lg">
+  <h4>Business Identity & Voice</h4>
+  <div class="form-group"><label>Phone Greeting</label><input class="form-input" value="Thanks for calling Comfort First Heating and Air, this is Sarah — how can I help you?"></div>
+  <div class="form-group"><label>AI Voice Tone</label><input class="form-input" value="Friendly, professional, Southern-warm. Helpful neighbor who knows HVAC. Not robotic, not salesy."></div>
+</div>
+
+<div class="card card-lg">
+  <h4>Scheduling Rules</h4>
+  <div class="form-row"><div class="form-group"><label>Business Hours</label><input class="form-input" value="Mon–Fri 7 AM – 5 PM, Sat 8 AM – 12 PM, Sun Closed"></div><div class="form-group"><label>Slot Duration</label><input class="form-input" value="2-hour arrival windows"></div></div>
+  <div class="form-group"><label>Emergency Criteria</label><textarea class="form-input">No heat below 35°F. No AC above 95°F. Gas smell (911 first). Water leak from HVAC. Elderly/infant with no heating/cooling.</textarea></div>
+</div>
+
+<div class="card card-lg">
+  <h4>Triage & Escalation Logic</h4>
+  <div class="form-group"><label>VIP Contacts (always transfer to human)</label><textarea class="form-input">Pillars Property Group, NashVest Realty, Vanderbilt Medical offices. Mike's cell: always patch through. Any "Mike told me to call."</textarea></div>
+  <div class="form-group"><label>Transfer Triggers</label><textarea class="form-input">Caller angry/upset. Existing complaint/warranty. Price negotiation. Mentions legal/attorney. Asks for Mike by name. Gas smell. Commercial >$10K.</textarea></div>
+</div>
+</div>
+
+
+<!-- ▓▓▓▓▓ ENG 02: BUILD SPEC ▓▓▓▓▓ -->
+<div class="view" id="view-e2-buildspec">
+<span class="back-link" onclick="nav('dash')">Back to Dashboard</span>
+<div class="callout callout-red" style="margin-bottom:20px"><strong>Internal Document</strong> — Technical build specification. Not for client distribution.</div>
+<div class="section-label">Engagement 02 · Build Specification</div>
+<h1>Build Specification & Testing Checklist</h1>
+<p class="doc-subtitle">Voice agent flow, chatbot config, SMS logic, ServiceTitan integration, test matrix.</p>
+
+<div class="card"><div class="field-row"><div class="field-label">Build Start</div><div class="field-value">January 20, 2026</div></div><div class="field-row"><div class="field-label">Target Go-Live</div><div class="field-value">February 3, 2026</div></div></div>
+
+<h2>Voice Agent — Conversation Flow</h2>
+<div class="card" style="text-align:center;padding:24px;font-family:var(--fm);font-size:12px;color:var(--text-sec)">
+  <div style="display:inline-flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;margin-bottom:16px">
+    <span style="padding:8px 14px;border-radius:6px;background:var(--sage-light);border:1px solid var(--sage);font-weight:500">Caller Connects</span>
+    <span>→</span>
+    <span style="padding:8px 14px;border-radius:6px;background:var(--cream-dark);border:1px solid var(--border)">Greeting & Intent</span>
+    <span>→</span>
+    <span style="padding:8px 14px;border-radius:6px;background:var(--gold-light);border:1px solid var(--gold)">Route by Intent</span>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px">
+    <div style="background:var(--sage-light);border-radius:6px;padding:10px"><strong style="color:var(--sage-dark)">FAQ</strong><br><span style="font-size:11px">Answer → Offer booking</span></div>
+    <div style="background:var(--sage-light);border-radius:6px;padding:10px"><strong style="color:var(--sage-dark)">Booking</strong><br><span style="font-size:11px">Qualify → ServiceTitan</span></div>
+    <div style="background:var(--gold-light);border-radius:6px;padding:10px"><strong style="color:var(--gold-dark)">Emergency</strong><br><span style="font-size:11px">Triage → Route to tech</span></div>
+    <div style="background:var(--red-light);border-radius:6px;padding:10px"><strong style="color:var(--red-dark)">Transfer</strong><br><span style="font-size:11px">VIP / Escalation</span></div>
+  </div>
+</div>
+
+<h2>Testing Checklist</h2>
+<ul class="check-list">
+  <li><input type="checkbox" checked><span>Voice agent answers within 2 rings on forwarded call</span></li>
+  <li><input type="checkbox" checked><span>Correct business greeting plays (matches client-approved script)</span></li>
+  <li><input type="checkbox" checked><span>FAQ path answers all 10 approved questions accurately</span></li>
+  <li><input type="checkbox" checked><span>Booking flow creates correct ServiceTitan entry</span></li>
+  <li><input type="checkbox" checked><span>Emergency triage routes to on-call tech correctly</span></li>
+  <li><input type="checkbox" checked><span>Chatbot loads on all target pages (not blog)</span></li>
+  <li><input type="checkbox" checked><span>SMS fires within 60 seconds of missed call</span></li>
+  <li><input type="checkbox" checked><span>All captured data populates ServiceTitan with correct field mapping</span></li>
+</ul>
+</div>
+
+
+<!-- ▓▓▓▓▓ ENG 02: STAFF TRAINING ▓▓▓▓▓ -->
+<div class="view" id="view-e2-training">
+<span class="back-link" onclick="nav('dash')">Back to Dashboard</span>
+<div class="section-label">Engagement 02 · Staff Training Guide</div>
+<h1>Staff Training Guide</h1>
+<p class="doc-subtitle">60-minute session for Sarah, Linda, and any staff who answer phones.</p>
+
+<div class="card card-lg" style="border-left:3px solid var(--sage)">
+  <h4 style="color:var(--sage-dark)">Key Message for Staff</h4>
+  <p style="font-size:14px;color:var(--text-sec);line-height:1.7">This system is designed to handle the parts of your job you don't have time for — not the parts you're great at. The AI catches what you can't get to. You stay in control. You can override any call at any time.</p>
+</div>
+
+<h2>Training Agenda</h2>
+<div class="agenda active-a"><div class="agenda-time">0:00 – 0:15</div><div class="agenda-topic">How the AI Systems Work</div><div class="agenda-notes">Voice agent demo — call it, hear it, see it create a booking in ServiceTitan. Chatbot walkthrough — see conversations in real-time. SMS auto-responder — what the customer sees.</div></div>
+<div class="agenda"><div class="agenda-time">0:15 – 0:30</div><div class="agenda-topic">What You'll See Day-to-Day</div><div class="agenda-notes">Dashboard walkthrough. Where to see calls the AI handled. How bookings appear in ServiceTitan. What "AI-captured" tags look like.</div></div>
+<div class="agenda active-a"><div class="agenda-time">0:30 – 0:45</div><div class="agenda-topic">When to Intervene</div><div class="agenda-notes">Transfer triggers. How to take over a call mid-conversation. VIP contacts — always transfer. Angry callers — always transfer. Emergency override procedure.</div></div>
+<div class="agenda"><div class="agenda-time">0:45 – 1:00</div><div class="agenda-topic">Q&A + Quick Reference Card</div><div class="agenda-notes">Printed quick-reference card left at front desk. Common scenarios and what to do. Bailey's direct contact for any issues.</div></div>
+</div>
+
+
+<!-- ▓▓▓▓▓ ENG 02: PERFORMANCE REPORT ▓▓▓▓▓ -->
+<div class="view" id="view-e2-report">
+<span class="back-link" onclick="nav('dash')">Back to Dashboard</span>
+<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:8px">
+  <div class="section-label">Engagement 02 · Monthly Performance Report</div>
+  <button class="print-btn" onclick="window.print()">🖨 Print / Save PDF</button>
+</div>
+<h1>Month 1 Performance Report</h1>
+<p class="doc-subtitle">February 2026 · Comfort First HVAC · First full month of operation</p>
+
+<div class="stats-grid">
+  <div class="stat-card"><div class="stat-val sage">127</div><div class="stat-lbl">AI Calls Handled</div></div>
+  <div class="stat-card"><div class="stat-val sage">34%</div><div class="stat-lbl">Booking Rate</div></div>
+  <div class="stat-card"><div class="stat-val gold">83</div><div class="stat-lbl">Chat Conversations</div></div>
+  <div class="stat-card"><div class="stat-val">$14,800</div><div class="stat-lbl">Revenue Recovered</div></div>
+</div>
+
+<div class="card" style="background:var(--charcoal);color:#fff;padding:24px">
+  <p style="font-size:14px;line-height:1.7"><strong style="color:var(--gold)">Executive Summary:</strong> Month 1 captured an estimated $14,800 in revenue that would have been lost to missed calls, after-hours gaps, and slow lead response — <strong style="color:var(--sage-muted)">53% of the $27,720 monthly leak</strong> identified in the assessment. Systems exceeded go-live targets across all key metrics. Sarah successfully transitioned from shadow monitoring to autonomous operation in Week 3.</p>
+</div>
+
+<h2>Before vs. After</h2>
+<div class="card">
+  <table class="doc-table">
+    <thead><tr><th>Metric</th><th>Before</th><th>After (Month 1)</th><th>Change</th></tr></thead>
+    <tbody>
+      <tr><td class="bold">Calls Answered</td><td class="mono">38%</td><td class="mono" style="color:var(--sage-dark)">94%</td><td class="mono" style="color:var(--sage-dark)">+56 pts</td></tr>
+      <tr><td class="bold">After-Hours Coverage</td><td class="mono">0%</td><td class="mono" style="color:var(--sage-dark)">100%</td><td class="mono" style="color:var(--sage-dark)">+100%</td></tr>
+      <tr><td class="bold">Web Lead Response</td><td class="mono">4.2 hrs</td><td class="mono" style="color:var(--sage-dark)"><30 sec</td><td class="mono" style="color:var(--sage-dark)">-99.8%</td></tr>
+      <tr><td class="bold">Manual Entry Hours/Week</td><td class="mono">12 hrs</td><td class="mono" style="color:var(--sage-dark)">2 hrs</td><td class="mono" style="color:var(--sage-dark)">-83%</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<h2>Issues & Adjustments</h2>
+<div class="card">
+  <table class="doc-table">
+    <thead><tr><th>Issue</th><th>Date</th><th>Resolution</th></tr></thead>
+    <tbody>
+      <tr><td class="bold">AI quoting old $79 diagnostic fee</td><td class="mono">Feb 7</td><td>Updated to $89. Redeployed same day.</td></tr>
+      <tr><td class="bold">Smyrna callers rejected (borderline area)</td><td class="mono">Feb 12</td><td>Expanded boundary to include 37167.</td></tr>
+      <tr><td class="bold">Duct cleaning not recognized</td><td class="mono">Feb 19</td><td>Added to FAQ library. Retrained voice model.</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<h2>Recommendations</h2>
+<div class="card" style="border-left:3px solid var(--gold)"><h4 style="color:var(--gold-dark)">1. End Shadow Launch</h4><p style="font-size:13px;color:var(--text-sec)">Sarah reports high confidence. Move to full autonomous mode. Expected: Sarah recovers 3–4 hrs/week.</p></div>
+<div class="card" style="border-left:3px solid var(--gold)"><h4 style="color:var(--gold-dark)">2. Google Business Profile Chat</h4><p style="font-size:13px;color:var(--text-sec)">34% of traffic from GBP. Estimated 8–12 additional leads/month. $200 one-time config.</p></div>
+<div class="card" style="border-left:3px solid var(--gold)"><h4 style="color:var(--gold-dark)">3. Begin Phase 2 Scoping</h4><p style="font-size:13px;color:var(--text-sec)">Repeat-customer retention: automated maintenance reminders for Comfort Club members.</p></div>
+</div>
+
+
+<!-- ▓▓▓▓▓ ENG 03: RETAINER AGREEMENT ▓▓▓▓▓ -->
+<div class="view" id="view-e3-retainer">
+<span class="back-link" onclick="nav('dash')">Back to Dashboard</span>
+<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:8px">
+  <div class="section-label">Engagement 03 · Retainer Agreement</div>
+  <button class="print-btn" onclick="window.print()">🖨 Print / Save PDF</button>
+</div>
+<h1>Fractional Chief AI Officer — Service Agreement</h1>
+<p class="doc-subtitle">Ongoing strategic AI advisory, system monitoring, and operational guidance.</p>
+
+<div class="card card-lg">
+  <h4 style="color:var(--sage-dark);margin-bottom:16px">Parties</h4>
+  <div class="field-row"><div class="field-label">Advisor</div><div class="field-value">Bailey Jones, dba Quiet Dissent · Nashville, TN</div></div>
+  <div class="field-row"><div class="field-label">Client</div><div class="field-value" contenteditable="true">Comfort First HVAC · Mike Patterson, Owner</div></div>
+  <div class="field-row"><div class="field-label">Effective Date</div><div class="field-value" contenteditable="true">February 1, 2026</div></div>
+</div>
+
+<h2>Scope of Services</h2>
+<div class="expandable open"><div class="expand-header" onclick="this.closest('.expandable').classList.toggle('open')"><span>System Monitoring & Optimization</span><span class="expand-arrow">▼</span></div><div class="expand-body"><p>Continuous monitoring of all AI systems. Performance review, proactive adjustments without requiring a formal request.</p></div></div>
+<div class="expandable open"><div class="expand-header" onclick="this.closest('.expandable').classList.toggle('open')"><span>Monthly Working Sessions (30–45 min)</span><span class="expand-arrow">▼</span></div><div class="expand-body"><p>Decision-making sessions — not status calls. Agenda prepared in advance. Notes and action items within 24 hours.</p></div></div>
+<div class="expandable open"><div class="expand-header" onclick="this.closest('.expandable').classList.toggle('open')"><span>Quarterly Roadmap Updates</span><span class="expand-arrow">▼</span></div><div class="expand-body"><p>Comprehensive QBR covering: cumulative ROI, trends, staff impact, competitive intelligence, 90-day forward roadmap.</p></div></div>
+<div class="expandable open"><div class="expand-header" onclick="this.closest('.expandable').classList.toggle('open')"><span>Team Training & Change Management</span><span class="expand-arrow">▼</span></div><div class="expand-body"><p>New hire training, refresher sessions, and change management when new automations are introduced.</p></div></div>
+<div class="expandable open"><div class="expand-header" onclick="this.closest('.expandable').classList.toggle('open')"><span>Vendor & Tool Evaluation</span><span class="expand-arrow">▼</span></div><div class="expand-body"><p>Written evaluation memo before any AI tool purchase: what it does, integration, cost, ROI, buy/wait/skip.</p></div></div>
+<div class="expandable open"><div class="expand-header" onclick="this.closest('.expandable').classList.toggle('open')"><span>Direct Access & Priority Support</span><span class="expand-arrow">▼</span></div><div class="expand-body"><p>No tickets, no account managers. Same business day response guaranteed.</p></div></div>
+
+<div class="card" style="background:var(--cream-dark)"><p style="font-size:14px;color:var(--text-sec);line-height:1.7"><strong style="color:var(--text)">Custom builds are scoped and priced separately.</strong> The retainer covers advisory, monitoring, optimization, and training. New builds benefit from existing context and priority scheduling.</p></div>
+
+<h2>Terms & Billing</h2>
+<div class="card">
+  <div class="field-row"><div class="field-label">Monthly Fee</div><div class="field-value" contenteditable="true"><strong>$1,500/month</strong></div></div>
+  <div class="field-row"><div class="field-label">Billing Cycle</div><div class="field-value">Invoiced 1st of each month. Net 15.</div></div>
+  <div class="field-row"><div class="field-label">Initial Commitment</div><div class="field-value">90-day minimum (3 months).</div></div>
+  <div class="field-row"><div class="field-label">Cancellation</div><div class="field-value">30 days written notice after initial 90 days.</div></div>
+</div>
+
+<div class="sig-block">
+  <div class="sig-area"><div class="sig-line"></div><div class="sig-name">Bailey Jones</div><div class="sig-title">Quiet Dissent · fCAIO</div></div>
+  <div class="sig-area"><div class="sig-line"></div><div class="sig-name" contenteditable="true">Mike Patterson</div><div class="sig-title">Comfort First HVAC · Owner</div></div>
+</div>
+<div style="text-align:center;margin-top:16px;display:flex;justify-content:center;gap:40px">
+  <div><div class="field-label" style="text-align:center">Date</div><div class="field-value" contenteditable="true" style="min-width:140px;text-align:center">___________</div></div>
+  <div><div class="field-label" style="text-align:center">Date</div><div class="field-value" contenteditable="true" style="min-width:140px;text-align:center">___________</div></div>
+</div>
+</div>
+
+
+<!-- ▓▓▓▓▓ ENG 03: QBR ▓▓▓▓▓ -->
+<div class="view" id="view-e3-qbr">
+<span class="back-link" onclick="nav('dash')">Back to Dashboard</span>
+<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:8px">
+  <div class="section-label">Quarterly Business Review · Q1 2026</div>
+  <button class="print-btn" onclick="window.print()">🖨 Print / Save PDF</button>
+</div>
+<h1>Q1 2026 Business Review</h1>
+<p class="doc-subtitle">Comfort First HVAC · January–March 2026 · Prepared by Bailey Jones, fCAIO</p>
+
+<div class="roi-banner">
+  <h2 style="color:#fff;margin-bottom:4px">Cumulative ROI Since Engagement Began</h2>
+  <div style="font-family:var(--fm);font-size:10px;color:rgba(255,255,255,.45);margin-bottom:16px">November 2025 — March 2026 · 5 Months</div>
+  <div class="roi-grid">
+    <div class="roi-item"><div class="roi-val" style="color:var(--sage-muted)">$72,840</div><div class="roi-lbl">Revenue Recovered</div></div>
+    <div class="roi-item"><div class="roi-val" style="color:#fff">$9,200</div><div class="roi-lbl">Total Investment</div></div>
+    <div class="roi-item"><div class="roi-val" style="color:var(--sage-muted)">$63,640</div><div class="roi-lbl">Net Return</div></div>
+    <div class="roi-item"><div class="roi-val" style="color:var(--gold)">692%</div><div class="roi-lbl">ROI</div></div>
+  </div>
+</div>
+
+<div class="card"><h4>Investment Breakdown</h4>
+  <table class="doc-table">
+    <tr><td class="lbl">Diagnostic Assessment (Nov '25)</td><td class="mono">$500</td></tr>
+    <tr><td class="lbl">Implementation Build (Dec '25)</td><td class="mono">$3,500</td></tr>
+    <tr><td class="lbl">Monthly Maintenance (4 mo × $400)</td><td class="mono">$1,600</td></tr>
+    <tr><td class="lbl">fCAIO Retainer (2 mo × $1,500)</td><td class="mono">$3,000</td></tr>
+    <tr><td class="lbl" style="font-weight:700">Total to Date</td><td class="mono" style="font-weight:700">$8,600</td></tr>
+  </table>
+</div>
+
+<h2>Monthly Revenue Recovery Trend</h2>
+<div class="card">
+  <div class="bar-chart">
+    <div class="bar-group"><div class="bar-val">$14.8K</div><div class="bar-wrap"><div class="bar sage" style="height:58%"></div></div><div class="bar-lbl">Jan</div></div>
+    <div class="bar-group"><div class="bar-val">$17.2K</div><div class="bar-wrap"><div class="bar sage" style="height:72%"></div></div><div class="bar-lbl">Feb</div></div>
+    <div class="bar-group"><div class="bar-val">$19.6K</div><div class="bar-wrap"><div class="bar sage" style="height:88%"></div></div><div class="bar-lbl">Mar</div></div>
+  </div>
+  <p style="font-size:11px;color:var(--text-muted);text-align:center;margin-top:8px">Revenue from AI-captured calls, chats, and after-hours bookings</p>
+</div>
+
+<h2>Staff Impact</h2>
+<div class="stats-grid" style="grid-template-columns:repeat(3,1fr)">
+  <div class="stat-card"><div class="stat-val sage">14 hrs</div><div class="stat-lbl">Saved per Week</div></div>
+  <div class="stat-card"><div class="stat-val gold">6</div><div class="stat-lbl">Tasks Eliminated</div></div>
+  <div class="stat-card"><div class="stat-val">92%</div><div class="stat-lbl">Staff Satisfaction</div></div>
+</div>
+<div class="card" style="background:var(--sage-light);border-color:var(--sage-muted)">
+  <p style="font-size:13px;color:var(--sage-dark)"><strong>Team Feedback:</strong> "I used to spend the first 45 minutes every morning working through voicemails. Now I walk in and the schedule is already half-full from overnight bookings." — Sarah, Office Coordinator</p>
+</div>
+
+<h2>90-Day Forward Roadmap — Q2 2026</h2>
+<div class="roadmap-q"><div class="roadmap-mo">Apr</div><div><div class="rm-item hi"><span class="rm-pri" style="color:var(--sage-dark)">High</span> Launch seasonal campaign automation</div><div class="rm-item hi"><span class="rm-pri" style="color:var(--sage-dark)">High</span> Deploy estimate follow-up automation</div></div></div>
+<div class="roadmap-q"><div class="roadmap-mo">May</div><div><div class="rm-item md"><span class="rm-pri" style="color:var(--gold-dark)">Med</span> Re-evaluate ServiceTitan AI Dispatch</div><div class="rm-item md"><span class="rm-pri" style="color:var(--gold-dark)">Med</span> Staff training refresh</div></div></div>
+<div class="roadmap-q"><div class="roadmap-mo">Jun</div><div><div class="rm-item md"><span class="rm-pri" style="color:var(--gold-dark)">Med</span> Seasonal campaign ROI analysis</div><div class="rm-item lo"><span class="rm-pri" style="color:var(--text-muted)">Low</span> Explore post-service survey automation</div></div></div>
+</div>
+
+
+<!-- ▓▓▓▓▓ ENG 03: WORKING SESSION ▓▓▓▓▓ -->
+<div class="view" id="view-e3-session">
+<span class="back-link" onclick="nav('dash')">Back to Dashboard</span>
+<div class="section-label">Monthly Working Session · Month 4</div>
+<h1>Working Session — February 2026</h1>
+<p class="doc-subtitle">Comfort First HVAC · Mike Patterson & Bailey Jones · February 18, 2026</p>
+
+<h2>Agenda</h2>
+<div class="agenda active-a"><div class="agenda-time">0:00 – 0:15 · Performance Review</div><div class="agenda-topic">System Performance & Trends</div><div class="agenda-notes" contenteditable="true">Voice agent: 142 calls (up from 127). Chatbot: 97 conversations. After-hours bookings: 24. Booking rate: 38% — approaching 40% target.</div></div>
+<div class="agenda"><div class="agenda-time">0:15 – 0:25 · Current Issues</div><div class="agenda-topic">Phase 2 Results & Staff Adoption</div><div class="agenda-notes" contenteditable="true">Phase 2 live for 3 weeks. Confirmation SMS: 94% delivery. Quote follow-up: 23 triggers → 6 bookings ($18,400). Review requests: 31 sent → 8 new Google reviews. Sarah fully ramped.</div></div>
+<div class="agenda active-a"><div class="agenda-time">0:25 – 0:40 · Strategic Discussion</div><div class="agenda-topic">Seasonal Build + Estimate Follow-Up + Dispatch Tool</div><div class="agenda-notes" contenteditable="true"><strong>Seasonal Campaign:</strong> Scope ready. Need approval. $4,500 project, 50/50 split. Target April 1 launch.<br><br><strong>Estimate Follow-Up:</strong> New request from Mike. 3-touch sequence. Quick-win — within retainer scope.<br><br><strong>Dispatch Tool:</strong> Recommend WAIT for ServiceTitan native Q2 release.</div></div>
+
+<h2>Post-Meeting: Action Items</h2>
+<div class="card"><div class="act-row" style="font-weight:600;border-bottom:2px solid var(--charcoal)"><span>Action</span><span class="act-owner" style="color:var(--text-muted)">Owner</span><span class="act-due" style="color:var(--text-muted)">Due</span></div>
+<div class="act-row"><span>Sign seasonal campaign scope + 50% deposit</span><span class="act-owner">Mike</span><span class="act-due">Feb 25</span></div>
+<div class="act-row"><span>Begin seasonal campaign build</span><span class="act-owner">Bailey</span><span class="act-due">Mar 1</span></div>
+<div class="act-row"><span>Build estimate follow-up automation</span><span class="act-owner">Bailey</span><span class="act-due">Mar 7</span></div>
+<div class="act-row"><span>Share vendor eval memo</span><span class="act-owner">Bailey</span><span class="act-due">Feb 20</span></div>
+<div class="act-row"><span>Provide top 15 dormant AC customers</span><span class="act-owner">Mike / Sarah</span><span class="act-due">Mar 10</span></div>
+</div>
+</div>
+
+
+<!-- ▓▓▓▓▓ ENG 03: VENDOR EVAL ▓▓▓▓▓ -->
+<div class="view" id="view-e3-vendor">
+<span class="back-link" onclick="nav('dash')">Back to Dashboard</span>
+<div class="section-label">Vendor Evaluation Memo</div>
+<h1>Dispatch Optimization Tool Evaluation</h1>
+<p class="doc-subtitle">Prepared for Mike Patterson · February 20, 2026</p>
+
+<div class="verdict wait"><div class="verdict-icon">⏸</div><div><h3 style="color:var(--gold-dark);margin:0 0 4px">Recommendation: WAIT</h3><p style="font-size:13px;color:var(--text-sec);margin:0">Hold off until ServiceTitan releases its native AI dispatch feature in Q2 2026.</p></div></div>
+
+<h2>Head-to-Head</h2>
+<div class="compare-grid">
+  <div class="compare-card" style="border-color:var(--sage)"><h4 style="color:var(--sage-dark)">ServiceTitan Pro AI Dispatch</h4><p style="font-size:11px;color:var(--text-muted);margin-bottom:8px">Native feature — expected Q2 2026</p>
+    <ul><li>Built into existing ServiceTitan</li><li>No integration work</li><li>~$99–149/mo</li><li>Full data access</li><li>Same interface</li><li>Risk: Not yet released</li></ul>
+  </div>
+  <div class="compare-card" style="border-color:var(--gold)"><h4 style="color:var(--gold-dark)">DispatchPro AI</h4><p style="font-size:11px;color:var(--text-muted);margin-bottom:8px">Available now</p>
+    <ul><li>Standalone platform</li><li>8–12 hrs API setup</li><li>$199/mo + $500 setup</li><li>Limited skill matching</li><li>Separate dashboard</li><li>Mixed reviews under 15 techs</li></ul>
+  </div>
+</div>
+
+<div class="card"><table class="doc-table"><thead><tr><th>Factor</th><th>ServiceTitan AI</th><th>DispatchPro</th></tr></thead><tbody>
+<tr><td class="lbl">Integration</td><td style="color:var(--sage-dark);font-weight:500">None (native)</td><td style="color:var(--gold-dark)">Medium</td></tr>
+<tr><td class="lbl">Annual Cost</td><td class="mono">~$1,200–1,800</td><td class="mono">$2,888 (yr 1)</td></tr>
+<tr><td class="lbl">Team Adoption</td><td style="color:var(--sage-dark);font-weight:500">Same interface</td><td>New dashboard</td></tr>
+</tbody></table></div>
+
+<div class="callout callout-gold"><strong>Bottom Line:</strong> Paying $199/mo for a standalone tool when a cheaper, better-integrated native option is 2–3 months away doesn't make financial sense. We'll revisit in May with spring volume data.</div>
+</div>
+
+
+<!-- ▓▓▓▓▓ ENG 03: CUSTOM BUILD SCOPE ▓▓▓▓▓ -->
+<div class="view" id="view-e3-scope">
+<span class="back-link" onclick="nav('dash')">Back to Dashboard</span>
+<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:8px">
+  <div class="section-label">Custom Build · Project Scope</div>
+  <button class="print-btn" onclick="window.print()">🖨 Print / Save PDF</button>
+</div>
+<h1>Seasonal Campaign Automation</h1>
+<p class="doc-subtitle">Multi-system custom build: dormant customer reactivation via AI-powered outreach.</p>
+
+<div class="stats-grid" style="grid-template-columns:repeat(3,1fr)">
+  <div class="stat-card"><div class="stat-val gold">$4,500</div><div class="stat-lbl">Project Fee</div></div>
+  <div class="stat-card"><div class="stat-val">3 Weeks</div><div class="stat-lbl">Build Timeline</div></div>
+  <div class="stat-card"><div class="stat-val sage">$6–9K</div><div class="stat-lbl">Projected Revenue/Cycle</div></div>
+</div>
+
+<h2>What We're Building</h2>
+<div class="card" style="border-left:3px solid var(--gold)"><p style="font-size:14px;color:var(--text-sec);line-height:1.7">An automated seasonal campaign system that identifies dormant customers (12+ months since last service), segments by equipment type, and sends personalized SMS and email outreach sequences. AI-powered response routing handles replies and books appointments directly into ServiceTitan.</p></div>
+
+<h2>Acceptance Criteria</h2>
+<ul class="check-list">
+  <li><input type="checkbox"><span>Customer segmentation correctly identifies dormant customers (12+ months)</span></li>
+  <li><input type="checkbox"><span>SMS/email campaigns send to test batch with correct personalization</span></li>
+  <li><input type="checkbox"><span>AI response router correctly interprets 85%+ of test replies</span></li>
+  <li><input type="checkbox"><span>Confirmed bookings appear in ServiceTitan correctly</span></li>
+  <li><input type="checkbox"><span>Campaign dashboard displays accurate real-time metrics</span></li>
+  <li><input type="checkbox"><span>Office team trained and can manage campaigns independently</span></li>
+</ul>
+
+<h2>Pricing</h2>
+<div class="card card-lg" style="border:2px solid var(--charcoal)">
+  <div class="field-row"><div class="field-label">Project Fee</div><div class="field-value"><strong style="font-size:18px;font-family:var(--fd)">$4,500</strong></div></div>
+  <div class="field-row"><div class="field-label">Payment</div><div class="field-value">50% at kickoff ($2,250) · 50% at launch ($2,250)</div></div>
+  <div class="field-row"><div class="field-label">Post-Launch</div><div class="field-value">Monitoring covered under existing fCAIO retainer. No additional monthly fees.</div></div>
+</div>
+
+<div class="sig-block"><div class="sig-area"><div class="sig-line"></div><div class="sig-name">Bailey Jones</div><div class="sig-title">Quiet Dissent</div></div><div class="sig-area"><div class="sig-line"></div><div class="sig-name" contenteditable="true">Mike Patterson</div><div class="sig-title">Comfort First HVAC</div></div></div>
+</div>
+
+
+<!-- ▓▓▓▓▓ ENG 03: CHANGELOG ▓▓▓▓▓ -->
+<div class="view" id="view-e3-changelog">
+<span class="back-link" onclick="nav('dash')">Back to Dashboard</span>
+<div class="callout callout-red" style="margin-bottom:20px"><strong>Internal Document.</strong> Every configuration change, build, training session, and vendor review — logged since Day 1.</div>
+<div class="section-label">Operations Playbook</div>
+<h1>Running Changelog</h1>
+<p class="doc-subtitle">Comfort First HVAC · Reverse chronological</p>
+
+<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px">
+  <span class="cl-cat cat-sys">System Update</span>
+  <span class="cl-cat cat-build">New Build</span>
+  <span class="cl-cat cat-train">Training</span>
+  <span class="cl-cat cat-strat">Strategy</span>
+  <span class="cl-cat cat-vendor">Vendor Review</span>
+</div>
+
+<div class="card">
+  <div class="cl-entry"><div class="cl-date">Mar 15</div><div class="cl-cat cat-strat">Strategy</div><div class="cl-detail"><div class="cl-title">Q2 Roadmap Finalized</div><div class="cl-desc">Q1 QBR delivered. Q2 priorities: seasonal campaign, estimate follow-up, dispatch re-eval.</div></div></div>
+  <div class="cl-entry"><div class="cl-date">Mar 7</div><div class="cl-cat cat-build">New Build</div><div class="cl-detail"><div class="cl-title">Estimate Follow-Up Deployed</div><div class="cl-desc">3-touch SMS/email sequence. Triggers 48hrs after estimate. Connected to ServiceTitan status field.</div></div></div>
+  <div class="cl-entry"><div class="cl-date">Mar 1</div><div class="cl-cat cat-build">New Build</div><div class="cl-detail"><div class="cl-title">Seasonal Campaign Build Kicked Off</div><div class="cl-desc">ServiceTitan API started. Segmentation: 847 dormant customers (AC: 512, Heating: 298, Both: 37).</div></div></div>
+  <div class="cl-entry"><div class="cl-date">Feb 20</div><div class="cl-cat cat-vendor">Vendor Review</div><div class="cl-detail"><div class="cl-title">Dispatch Tool Eval Completed</div><div class="cl-desc">ServiceTitan AI vs DispatchPro. Rec: WAIT. Full memo delivered.</div></div></div>
+  <div class="cl-entry"><div class="cl-date">Feb 5</div><div class="cl-cat cat-train">Training</div><div class="cl-detail"><div class="cl-title">New Coordinator Training Complete</div><div class="cl-desc">Sarah: full system walkthrough. Now primary monitor during business hours.</div></div></div>
+  <div class="cl-entry"><div class="cl-date">Feb 1</div><div class="cl-cat cat-strat">Strategy</div><div class="cl-detail"><div class="cl-title">fCAIO Retainer Signed</div><div class="cl-desc">$1,500/mo. 90-day initial. Scope: monitoring, sessions, roadmaps, vendor eval, training.</div></div></div>
+  <div class="cl-entry"><div class="cl-date">Jan 22</div><div class="cl-cat cat-build">New Build</div><div class="cl-detail"><div class="cl-title">Phase 2 Automations Deployed</div><div class="cl-desc">Appointment confirmations, quote follow-ups, review requests — all live via Make.com.</div></div></div>
+  <div class="cl-entry"><div class="cl-date">Jan 15</div><div class="cl-cat cat-sys">System Update</div><div class="cl-detail"><div class="cl-title">Voice Agent Script v3</div><div class="cl-desc">Fixed emergency routing for "no hot water." Added weekend greeting. Booking rate: 34% → 36%.</div></div></div>
+  <div class="cl-entry"><div class="cl-date">Dec 18</div><div class="cl-cat cat-train">Training</div><div class="cl-detail"><div class="cl-title">Initial Team Training</div><div class="cl-desc">Mike, Lisa, Tom. 60 min. Printed quick-reference guide left at front desk.</div></div></div>
+  <div class="cl-entry"><div class="cl-date">Dec 12</div><div class="cl-cat cat-build">New Build</div><div class="cl-detail"><div class="cl-title">Full System Launch — Phase 1</div><div class="cl-desc">Voice agent, chatbot, SMS all live. ServiceTitan integration confirmed.</div></div></div>
+  <div class="cl-entry"><div class="cl-date">Nov 18</div><div class="cl-cat cat-strat">Strategy</div><div class="cl-detail"><div class="cl-title">Assessment Delivered</div><div class="cl-desc">$27,720/mo leak. 62% miss rate. Zero after-hours. Mike approved implementation same day.</div></div></div>
+</div>
+</div>
+
+
+<!-- ▓▓▓▓▓ METRICS METHODOLOGY ▓▓▓▓▓ -->
+<div class="view" id="view-metrics">
+<span class="back-link" onclick="nav('dash')">Back to Dashboard</span>
+<div class="section-label">Operations · Verifiable Metrics</div>
+<h1>Metrics Methodology & Formula Logic</h1>
+<p class="doc-subtitle">How every number is calculated. Verifiable, defensible, auditable. If a client asks "How did you get this number?" — this is the answer.</p>
+
+<div class="callout callout-sage"><strong>Design Principle:</strong> Every metric in this portal falls into one of three categories: <strong>Hard</strong> (directly measured from system data), <strong>Estimated</strong> (calculated from measured inputs + industry benchmarks), or <strong>Projected</strong> (forward-looking with stated assumptions). Each metric is labeled accordingly.</div>
+
+<h2>1. Revenue Leak — Monthly Loss Calculation</h2>
+<div class="method-card">
+  <h4 style="color:var(--sage-dark)">Missed Call Revenue Loss</h4>
+  <div class="formula-box">
+    <span class="var">Monthly Calls</span> × <span class="var">Miss Rate</span> × <span class="var">% New Leads</span> × <span class="var">Booking Conversion</span> × <span class="var">Avg Job Value</span> = <span class="result">Monthly Loss</span><br><br>
+    <span class="var">200</span> × <span class="var">62%</span> × <span class="var">25%</span> × <span class="var">30%</span> × <span class="var">$2,400</span> = <span class="result">$22,320/mo</span>
+  </div>
+  <table class="doc-table" style="margin-top:12px">
+    <thead><tr><th>Variable</th><th>Value</th><th>Source</th><th>Type</th></tr></thead>
+    <tbody>
+      <tr><td class="bold">Monthly Calls</td><td class="mono">200</td><td>Client-reported + call log verification</td><td>Hard</td></tr>
+      <tr><td class="bold">Miss Rate</td><td class="mono">62%</td><td>On-site observation (4 missed / 45 min) extrapolated + Sarah's estimate (30-35/wk)</td><td>Estimated</td></tr>
+      <tr><td class="bold">% New Leads</td><td class="mono">25%</td><td>Industry benchmark: 20-30% of inbound calls are new business. Conservative midpoint.</td><td>Estimated</td></tr>
+      <tr><td class="bold">Booking Conversion</td><td class="mono">30%</td><td>Industry benchmark: 25-40% of qualified leads convert. Conservative low-mid.</td><td>Estimated</td></tr>
+      <tr><td class="bold">Avg Job Value</td><td class="mono">$2,400</td><td>Client-provided. Cross-checked with ServiceTitan average ticket data.</td><td>Hard</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="method-card">
+  <h4 style="color:var(--gold-dark)">After-Hours Loss</h4>
+  <div class="formula-box">
+    <span class="var">After-Hours Calls/Week</span> × <span class="var">4.33 wks</span> × <span class="var">% New Leads</span> × <span class="var">Conversion</span> × <span class="var">Avg Job Value</span> = <span class="result">Monthly Loss</span><br><br>
+    <span class="var">~20/wk</span> × <span class="var">4.33</span> × <span class="var">25%</span> × <span class="var">25%</span> × <span class="var">$2,800</span> = <span class="result">$15,165/mo</span> → Conservative: <span class="result">$11,200</span>
+  </div>
+  <p style="font-size:12px;color:var(--text-muted);margin-top:8px"><strong>Why conservative:</strong> We discount by 26% to account for repeat callers, non-revenue inquiries, and callers who will call back during business hours. Client sees the discounted figure.</p>
+</div>
+
+<div class="method-card">
+  <h4 style="color:var(--gold-dark)">Web Lead Response Delay Loss</h4>
+  <div class="formula-box">
+    <span class="var">Weekly Web Leads</span> × <span class="var">4.33</span> × <span class="var">Stale Rate</span> × <span class="var">Conversion if Timely</span> × <span class="var">Avg Job Value</span> = <span class="result">Monthly Loss</span><br><br>
+    <span class="var">14/wk</span> × <span class="var">4.33</span> × <span class="var">38%</span> × <span class="var">10%</span> × <span class="var">$2,800</span> = <span class="result">$6,450/mo</span> → Conservative: <span class="result">$5,320</span>
+  </div>
+  <p style="font-size:12px;color:var(--text-muted);margin-top:8px"><strong>Source:</strong> 38% stale rate from assessment observation (avg response 4.2 hrs). Industry data: responding within 5 minutes = 10× more likely to make contact (InsideSales.com/Harvard Business Review study).</p>
+</div>
+
+<h2>2. Revenue Recovery — How We Measure It</h2>
+<div class="method-card">
+  <h4 style="color:var(--sage-dark)">Monthly Revenue Recovered (Hard Metric)</h4>
+  <div class="formula-box">
+    <span class="var">AI-Booked Appointments</span> × <span class="var">Show Rate</span> × <span class="var">Avg Job Value</span> = <span class="result">Hard Revenue Recovered</span><br><br>
+    Example Month 3: <span class="var">28 bookings</span> × <span class="var">89%</span> × <span class="var">$2,800</span> = <span class="result">$19,600</span> (after rounding)
+  </div>
+  <p style="font-size:12px;color:var(--text-muted);margin-top:8px"><strong>Data source:</strong> ServiceTitan booking records tagged "AI-captured" (voice agent, chatbot, or SMS). Show rate tracked against actual completed jobs. This is a hard metric — every dollar is traceable to a specific booking record.</p>
+</div>
+
+<h2>3. ROI Calculation</h2>
+<div class="method-card">
+  <h4 style="color:var(--sage-dark)">Return on Investment</h4>
+  <div class="formula-box">
+    ROI = (<span class="var">Total Revenue Recovered</span> − <span class="var">Total Investment</span>) / <span class="var">Total Investment</span> × <span class="var">100</span><br><br>
+    (<span class="var">$72,840</span> − <span class="var">$9,200</span>) / <span class="var">$9,200</span> × 100 = <span class="result">692%</span>
+  </div>
+  <table class="doc-table" style="margin-top:12px">
+    <thead><tr><th>Component</th><th>Amount</th><th>Type</th></tr></thead>
+    <tbody>
+      <tr><td class="bold">Revenue Recovered (5 months)</td><td class="mono">$72,840</td><td>Hard — traced to AI-tagged bookings in ServiceTitan</td></tr>
+      <tr><td class="bold">Total Investment</td><td class="mono">$9,200</td><td>Hard — sum of all invoices paid</td></tr>
+      <tr><td class="bold">Net Return</td><td class="mono" style="color:var(--sage-dark);font-weight:600">$63,640</td><td>Hard — arithmetic</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<h2>4. Time Savings Calculation</h2>
+<div class="method-card">
+  <h4 style="color:var(--sage-dark)">Staff Hours Recovered</h4>
+  <div class="formula-box">
+    <span class="var">Tasks Eliminated</span> × <span class="var">Avg Time Per Task</span> × <span class="var">Frequency</span> = <span class="result">Hours Saved/Week</span>
+  </div>
+  <table class="doc-table" style="margin-top:12px">
+    <thead><tr><th>Task</th><th>Time/Instance</th><th>Frequency</th><th>Weekly Savings</th></tr></thead>
+    <tbody>
+      <tr><td class="bold">Call screening & routing</td><td class="mono">2 min</td><td>~120/week</td><td class="mono">4.0 hrs</td></tr>
+      <tr><td class="bold">Voicemail follow-up</td><td class="mono">3 min</td><td>~30/week</td><td class="mono">1.5 hrs</td></tr>
+      <tr><td class="bold">Web lead form monitoring</td><td class="mono">5 min</td><td>~14/week</td><td class="mono">1.2 hrs</td></tr>
+      <tr><td class="bold">Appointment confirmations</td><td class="mono">2 min</td><td>~25/week</td><td class="mono">0.8 hrs</td></tr>
+      <tr><td class="bold">Manual CRM data entry</td><td class="mono">4 min</td><td>~80/week</td><td class="mono">5.3 hrs</td></tr>
+      <tr><td class="bold">Missed call callback list</td><td class="mono">3 min</td><td>~15/week</td><td class="mono">0.8 hrs</td></tr>
+      <tr><td class="bold" style="border-top:2px solid var(--charcoal)">Total</td><td colspan="2" style="border-top:2px solid var(--charcoal)"></td><td class="mono" style="border-top:2px solid var(--charcoal);font-weight:700">13.6 hrs → ~14 hrs</td></tr>
+    </tbody>
+  </table>
+  <p style="font-size:12px;color:var(--text-muted);margin-top:8px"><strong>Methodology:</strong> Task times measured during on-site observation. Frequencies from ServiceTitan activity logs and staff self-reporting. Rounded up to 14 hrs for simplicity. Type: Estimated (observation + log data).</p>
+</div>
+
+<h2>5. Cost of Inaction</h2>
+<div class="method-card">
+  <h4 style="color:var(--red-dark)">What Doing Nothing Costs</h4>
+  <div class="formula-box">
+    <span class="var">Monthly Revenue Leak</span> × <span class="var">12 months</span> = <span class="result">Annual Cost of Inaction</span><br><br>
+    <span class="var">$27,720</span> × <span class="var">12</span> = <span class="result">$332,640/year</span>
+  </div>
+  <p style="font-size:12px;color:var(--text-muted);margin-top:8px"><strong>Presentation note:</strong> This is a projected metric — the annual leak assumes the current leak rate persists unchanged. It does not account for seasonal variation, growth, or independent improvements. It's used to frame the urgency of action, not as a guaranteed loss figure. Always disclose: "This is what the current gap costs if nothing changes."</p>
+</div>
+
+<h2>6. Defense Layer — Handling "How Did You Get This Number?"</h2>
+<div class="card card-lg" style="border-left:3px solid var(--charcoal)">
+  <h4>When a Client Questions a Metric</h4>
+  <p style="font-size:14px;color:var(--text-sec);line-height:1.75;margin-bottom:12px">Every metric in this portal can be explained with this framework:</p>
+  <p style="font-size:14px;color:var(--text-sec);line-height:1.75">
+    <strong>1. Name the metric type:</strong> "This is a hard metric / estimated metric / projection."<br>
+    <strong>2. Show the formula:</strong> "Here's the exact calculation."<br>
+    <strong>3. Cite the inputs:</strong> "The inputs come from your call logs, our on-site observation, ServiceTitan data, and industry benchmarks."<br>
+    <strong>4. Disclose assumptions:</strong> "We assumed 25% of calls are new leads — the industry range is 20-30%, and we used a conservative midpoint."<br>
+    <strong>5. Offer to adjust:</strong> "If you think a different assumption is more accurate for your business, we can rerun the numbers."
+  </p>
+</div>
+
+<div class="callout callout-sage"><strong>The goal isn't precision — it's defensibility.</strong> A client who can see the formula, challenge the assumptions, and adjust the inputs will trust the conclusion. A client who sees only a number will always wonder if it's made up.</div>
+</div>
+
+</div><!-- end .main -->
+</div><!-- end .app -->
+
+<div class="edit-banner" id="editBanner">EDIT MODE — Click any outlined field to edit · Journey steps cycle on click · Save when done</div>
+<div class="edit-controls" id="editControls">
+  <button class="e-btn primary" id="btnEdit" onclick="enterEdit()">✏ Edit Portal</button>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+function nav(id) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.sb-item').forEach(n => n.classList.remove('active'));
+  const target = document.getElementById('view-' + id);
+  if (target) target.classList.add('active');
+  // Find matching sidebar item
+  const items = document.querySelectorAll('.sb-item');
+  items.forEach(item => {
+    if (item.getAttribute('onclick') && item.getAttribute('onclick').includes("'" + id + "'")) {
+      item.classList.add('active');
+    }
+  });
+  window.scrollTo({top: 0, behavior: 'smooth'});
+  // Close mobile sidebar
+  document.getElementById('sidebar').classList.remove('open');
+  document.querySelector('.mob-overlay').classList.remove('active');
+}
+
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.querySelector('.mob-overlay').classList.toggle('active');
+}
+
+// ═══════════════════════════════════════════
+// EDIT MODE + PERSISTENCE
+// ═══════════════════════════════════════════
+const SAVE_KEY = 'qd-portal-data';
+
+// Selectors for dashboard fields that are normally hardcoded
+const DASH_FIELDS = [
+  '.dash-hero h1',
+  '.dash-hero > p:not([class])',
+  '.ds-val',
+  '.ds-lbl',
+  '.sb-client-name',
+  '.sb-client-meta',
+  '#view-dash .eng-info h3',
+  '#view-dash .eng-info p',
+  '#view-dash .stats-grid .stat-val',
+  '#view-dash .stats-grid .stat-lbl',
+];
+
+let editing = false;
+
+function enterEdit() {
+  editing = true;
+  document.body.classList.add('editing');
+  // Make dashboard fields editable
+  DASH_FIELDS.forEach(sel => {
+    document.querySelectorAll(sel).forEach(el => {
+      el.setAttribute('contenteditable', 'true');
+      el.setAttribute('data-e', '');
+    });
+  });
+  // Sync hero name → sidebar on input
+  const heroH1 = document.querySelector('.dash-hero h1');
+  if (heroH1) heroH1.addEventListener('input', syncName);
+  // Update button bar
+  document.getElementById('editControls').innerHTML =
+    '<button class="e-btn save" onclick="saveAll()">💾 Save Changes</button>' +
+    '<button class="e-btn cancel" onclick="cancelEdit()">Cancel</button>' +
+    '<button class="e-btn reset" onclick="resetPortal()">Reset to Template</button>';
+}
+
+function exitEdit() {
+  editing = false;
+  document.body.classList.remove('editing');
+  DASH_FIELDS.forEach(sel => {
+    document.querySelectorAll(sel).forEach(el => {
+      el.removeAttribute('contenteditable');
+      el.removeAttribute('data-e');
+    });
+  });
+  document.getElementById('editControls').innerHTML =
+    '<button class="e-btn primary" onclick="enterEdit()">✏ Edit Portal</button>';
+}
+
+function syncName() {
+  const name = document.querySelector('.dash-hero h1');
+  const sb = document.querySelector('.sb-client-name');
+  if (name && sb) sb.textContent = name.textContent;
+}
+
+function saveAll() {
+  const data = {};
+
+  // 1. Dashboard editable fields
+  DASH_FIELDS.forEach((sel, si) => {
+    document.querySelectorAll(sel).forEach((el, ei) => {
+      data['d-' + si + '-' + ei] = el.innerHTML;
+    });
+  });
+
+  // 2. Journey step states
+  document.querySelectorAll('.j-step').forEach((el, i) => {
+    const state = ['done','current','upcoming'].find(s => el.classList.contains(s)) || 'upcoming';
+    data['j-' + i] = state;
+  });
+
+  // 3. All form inputs across all views
+  document.querySelectorAll('.form-input, .sig-input, input[type="text"]').forEach((el, i) => {
+    data['f-' + i] = el.value;
+  });
+
+  // 4. All contenteditable fields across all views (except dash fields handled above)
+  document.querySelectorAll('.field-value[contenteditable], .agenda-notes[contenteditable], textarea.form-input').forEach((el, i) => {
+    if (el.tagName === 'TEXTAREA') {
+      data['ta-' + i] = el.value;
+    } else {
+      data['ce-' + i] = el.innerHTML;
+    }
+  });
+
+  // 5. Checkboxes
+  document.querySelectorAll('input[type="checkbox"]:not([disabled])').forEach((el, i) => {
+    data['cb-' + i] = el.checked;
+  });
+
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+  } catch(e) {
+    // localStorage unavailable — provide download fallback
+    downloadPortal();
+    return;
+  }
+
+  exitEdit();
+  showToast('✓ Portal saved');
+}
+
+function loadSaved() {
+  let data;
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return;
+    data = JSON.parse(raw);
+  } catch(e) { return; }
+
+  // Dashboard fields
+  DASH_FIELDS.forEach((sel, si) => {
+    document.querySelectorAll(sel).forEach((el, ei) => {
+      const val = data['d-' + si + '-' + ei];
+      if (val !== undefined) el.innerHTML = val;
+    });
+  });
+
+  // Journey steps
+  document.querySelectorAll('.j-step').forEach((el, i) => {
+    const state = data['j-' + i];
+    if (state) {
+      el.classList.remove('done','current','upcoming');
+      el.classList.add(state);
+    }
+  });
+
+  // Form inputs
+  document.querySelectorAll('.form-input, .sig-input, input[type="text"]').forEach((el, i) => {
+    const val = data['f-' + i];
+    if (val !== undefined) el.value = val;
+  });
+
+  // Contenteditable + textareas
+  document.querySelectorAll('.field-value[contenteditable], .agenda-notes[contenteditable], textarea.form-input').forEach((el, i) => {
+    if (el.tagName === 'TEXTAREA') {
+      const val = data['ta-' + i];
+      if (val !== undefined) el.value = val;
+    } else {
+      const val = data['ce-' + i];
+      if (val !== undefined) el.innerHTML = val;
+    }
+  });
+
+  // Checkboxes
+  document.querySelectorAll('input[type="checkbox"]:not([disabled])').forEach((el, i) => {
+    const val = data['cb-' + i];
+    if (val !== undefined) el.checked = val;
+  });
+}
+
+function cancelEdit() {
+  loadSaved(); // revert to last save
+  exitEdit();
+  showToast('Edits discarded');
+}
+
+function resetPortal() {
+  if (!confirm('Reset all edits and return to the blank template? This cannot be undone.')) return;
+  try { localStorage.removeItem(SAVE_KEY); } catch(e) {}
+  location.reload();
+}
+
+function downloadPortal() {
+  // Fallback save: download the current HTML state as a file
+  const html = document.documentElement.outerHTML;
+  const blob = new Blob(['<!DOCTYPE html>\n' + html], {type:'text/html'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'quiet_dissent_portal.html';
+  a.click();
+  URL.revokeObjectURL(a.href);
+  exitEdit();
+  showToast('✓ Portal downloaded');
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// Journey step cycling (only in edit mode)
+document.addEventListener('click', function(e) {
+  if (!editing) return;
+  const step = e.target.closest('.j-step');
+  if (!step) return;
+  e.preventDefault();
+  e.stopPropagation();
+  const states = ['upcoming','done','current'];
+  const cur = states.find(s => step.classList.contains(s)) || 'upcoming';
+  const next = states[(states.indexOf(cur) + 1) % states.length];
+  step.classList.remove(...states);
+  step.classList.add(next);
+});
+
+// Auto-save form inputs on change (outside edit mode — for questionnaires, agreements, etc.)
+document.addEventListener('change', function(e) {
+  if (editing) return;
+  const el = e.target;
+  if (el.matches('.form-input, .sig-input, input[type="text"], input[type="checkbox"], textarea')) {
+    clearTimeout(window._autoSaveTimer);
+    window._autoSaveTimer = setTimeout(autoSaveForms, 1000);
+  }
+});
+
+function autoSaveForms() {
+  let data;
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    data = raw ? JSON.parse(raw) : {};
+  } catch(e) { return; }
+
+  document.querySelectorAll('.form-input, .sig-input, input[type="text"]').forEach((el, i) => {
+    data['f-' + i] = el.value;
+  });
+  document.querySelectorAll('textarea.form-input').forEach((el, i) => {
+    data['ta-' + i] = el.value;
+  });
+  document.querySelectorAll('input[type="checkbox"]:not([disabled])').forEach((el, i) => {
+    data['cb-' + i] = el.checked;
+  });
+
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch(e) {}
+}
+
+// Load on startup
+loadSaved();
+</script>
+</body>
+</html>
